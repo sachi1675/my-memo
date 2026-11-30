@@ -80,7 +80,11 @@
   .memo-move-btns{display:flex;flex-direction:row;gap:4px;flex-shrink:0;margin-left:8px;align-items:center}
   .memo-move-btn{background:#fff;border:1px solid #ddd;border-radius:4px;color:#555;font-size:11px;line-height:1;padding:5px 7px;cursor:pointer;min-width:30px}
   .memo-move-btn:disabled{opacity:.35;cursor:not-allowed}
-  .memo-order-hint{font-size:12px;color:#888;padding:2px 4px 8px;line-height:1.5}
+  /* 並び替えの説明は常時表示せず、「完了」の左隣の「？」ボタンから
+     ポップアップで出す（押したときだけ読める場所へしまうため） */
+  .header-help-btn{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);
+    background:transparent;color:#fff;font-size:13px;font-weight:bold;line-height:1;padding:0;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
   .memo-list.is-reordering .memo-item-row{box-shadow:0 1px 3px rgba(0,0,0,.1),inset 3px 0 0 var(--sidebar-bg)}
   .empty-state{text-align:center;color:#888;padding:40px 12px;font-size:14px}
   .muted{color:#666;font-size:13px}
@@ -126,6 +130,22 @@
     color:#fff;border:1px solid #506778;border-radius:4px;font-size:13px}
   .sync-input::placeholder{color:#8ba3b5}
   .backup-hint{display:block;color:#8ba3b5;font-size:11px;line-height:1.6;margin:2px 0 10px}
+  /* 「復元方法」は実行ボタン（.drawer-action のボックス）と見分けがつくよう、
+     ボックスにせず文字だけのリンクにする。色も実行ボタン（白）とは変えて
+     薄い水色にし、先頭に丸囲みの「？」を付ける */
+  .drawer-help-link{display:flex;align-items:center;gap:7px;width:100%;background:none;border:0;
+    padding:8px 2px;margin:0 0 8px;color:#a9d6f5;font-size:13px;text-align:left;cursor:pointer}
+  .drawer-help-mark{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+    width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%;font-size:11px;font-weight:bold;line-height:1}
+  .drawer-help-arrow{margin-left:auto;font-size:11px;flex-shrink:0;transition:transform .2s}
+  .drawer-help-link[aria-expanded="true"] .drawer-help-arrow{transform:rotate(90deg)}
+  /* 「単独版」「同期」は普段しまっておき、見出しを押したときだけ開く。
+     見出しの見た目は既存の h3（セクション見出し）に揃え、右端に開閉の矢印を出す */
+  .drawer-section-toggle{display:flex;align-items:center;width:100%;background:none;cursor:pointer;
+    font-size:14px;color:#8ba3b5;margin:15px 0 5px;border:0;border-bottom:1px solid #506778;
+    padding:0 0 5px;text-align:left}
+  .drawer-section-arrow{margin-left:auto;font-size:11px;flex-shrink:0;transition:transform .2s}
+  .drawer-section-toggle[aria-expanded="true"] .drawer-section-arrow{transform:rotate(90deg)}
 
   /* ===== 全画面モーダル（プレビュー／編集／フォルダ管理で共用、v11.4の .modal） ===== */
   .modal-screen{position:fixed;top:0;left:0;width:100%;height:100%;height:100dvh;height:var(--app-height,100dvh);background:#fff;
@@ -1114,22 +1134,29 @@
   <button id="exportRecoveryButton" class="drawer-action" type="button">復旧用データを書き出す</button>
   <button id="importBackupButton" class="drawer-action" type="button">バックアップから復元する</button>
   <button id="importBackupPasteButton" class="drawer-action" type="button">バックアップを貼り付けて復元する</button>
-  <button id="exportStandaloneButton" class="drawer-action" type="button">単独版HTMLを作成する</button>
-  <span class="backup-hint">単独版について：「単独版HTMLを作成する」を押すと、今のアプリを1つのHTMLファイルとして書き出せます。そのファイルをGitHub Pagesなどに置いてブラウザで開けば、Museを開かなくても使えます。開いたページはホーム画面に追加して起動できます。他のアプリからの共有で受け取るには、単独版を開いたときに書き出せる補助ファイル（manifest.webmanifestなど4つ）を同じ場所に置く必要があります。詳しくは書き出しの画面に書いてあります。メモのデータはファイルには含まれないので、引っ越しのときはバックアップも忘れずに取ってください（新しい場所で開いてから復元します）。置き方や引っ越しの手順は、書き出しの画面に書いてあります。</span>
-  <h3>同期</h3>
-  <span class="backup-hint">同期の設定：Google Apps Script（GAS）のURLと合言葉を入れて保存すると、アプリを開いたときと、メモを変更したあとに自動で同期します。スマホ・iPad・パソコンで同じ設定を入れれば、どの端末で書いても同じメモが見られるようになります。未設定の間は、今まで通り端末内だけに保存されます。</span>
-  <label class="sync-label" for="syncUrlInput">同期先のURL（GASのウェブアプリURL）</label>
-  <input id="syncUrlInput" class="sync-input" type="url" placeholder="https://script.google.com/macros/s/..." autocomplete="off" spellcheck="false">
-  <label class="sync-label" for="syncTokenInput">合言葉（サーバー側と同じもの）</label>
-  <input id="syncTokenInput" class="sync-input" type="text" placeholder="サーバー側と同じ合言葉" autocomplete="off" spellcheck="false">
-  <button id="syncSaveConfigButton" class="drawer-action" type="button">同期の設定を保存する</button>
-  <button id="syncNowButton" class="drawer-action" type="button">今すぐ同期</button>
-  <span id="syncConfigStatus" class="sync-status" role="status" aria-live="polite"></span>
-  <span class="backup-hint">書き出しについて：このアプリの中の画面では、ダウンロードも共有もスマホに渡らず、ファイルが残りません。「バックアップを書き出す」を押すと保存用の画面が出るので、「内容をコピーする」で全文をコピーして、メモ帳などに貼って控えてください。メモを消してしまったときの戻し方：ファイルがある場合は「バックアップから復元する」を押してバックアップファイル（my-memo-backup-○○.json）を選び、確認のポップで「復元する」を押してください。コピーで控えた場合は「バックアップを貼り付けて復元する」に貼り付けても戻せます。バックアップを取った時点のメモが、そのままの名前で一覧に追加され、消したメモも戻ります。今あるメモは上書きされません。フォルダ・見出しは、同名のものがあれば今あるものをそのまま使い、無いものだけが追加されます。「復旧用データ」のファイルはここでは読み込めません。</span>
+  <button id="restoreHelpButton" class="drawer-help-link" type="button" aria-expanded="false" aria-controls="restoreHelpText"><span class="drawer-help-mark" aria-hidden="true">？</span>復元方法<span class="drawer-help-arrow" aria-hidden="true">▸</span></button>
+  <span id="restoreHelpText" class="backup-hint" hidden="">メモを消してしまったときの戻し方：ファイルがある場合は「バックアップから復元する」を押してバックアップファイル（my-memo-backup-○○.json）を選び、確認のポップで「復元する」を押してください。コピーで控えた場合は「バックアップを貼り付けて復元する」に貼り付けても戻せます。バックアップを取った時点のメモが、そのままの名前で一覧に追加され、消したメモも戻ります。今あるメモは上書きされません。フォルダ・見出しは、同名のものがあれば今あるものをそのまま使い、無いものだけが追加されます。「復旧用データ」のファイルはここでは読み込めません。</span>
+  <button id="standaloneSectionToggle" class="drawer-section-toggle" type="button" aria-expanded="false" aria-controls="standaloneSection">単独版<span class="drawer-section-arrow" aria-hidden="true">▸</span></button>
+  <div id="standaloneSection" hidden="">
+    <button id="exportStandaloneButton" class="drawer-action" type="button">単独版HTMLを作成する</button>
+    <span class="backup-hint">単独版について：「単独版HTMLを作成する」を押すと、今のアプリを1つのHTMLファイルとして書き出せます。そのファイルをGitHub Pagesなどに置いてブラウザで開けば、Museを開かなくても使えます。開いたページはホーム画面に追加して起動できます。他のアプリからの共有で受け取るには、単独版を開いたときに書き出せる補助ファイル（manifest.webmanifestなど4つ）を同じ場所に置く必要があります。詳しくは書き出しの画面に書いてあります。メモのデータはファイルには含まれないので、引っ越しのときはバックアップも忘れずに取ってください（新しい場所で開いてから復元します）。置き方や引っ越しの手順は、書き出しの画面に書いてあります。</span>
+  </div>
+  <button id="syncSectionToggle" class="drawer-section-toggle" type="button" aria-expanded="false" aria-controls="syncSection">同期<span class="drawer-section-arrow" aria-hidden="true">▸</span></button>
+  <div id="syncSection" hidden="">
+    <span class="backup-hint">同期の設定：Google Apps Script（GAS）のURLと合言葉を入れて保存すると、アプリを開いたときと、メモを変更したあとに自動で同期します。スマホ・iPad・パソコンで同じ設定を入れれば、どの端末で書いても同じメモが見られるようになります。未設定の間は、今まで通り端末内だけに保存されます。</span>
+    <label class="sync-label" for="syncUrlInput">同期先のURL（GASのウェブアプリURL）</label>
+    <input id="syncUrlInput" class="sync-input" type="url" placeholder="https://script.google.com/macros/s/..." autocomplete="off" spellcheck="false">
+    <label class="sync-label" for="syncTokenInput">合言葉（サーバー側と同じもの）</label>
+    <input id="syncTokenInput" class="sync-input" type="text" placeholder="サーバー側と同じ合言葉" autocomplete="off" spellcheck="false">
+    <button id="syncSaveConfigButton" class="drawer-action" type="button">同期の設定を保存する</button>
+    <button id="syncNowButton" class="drawer-action" type="button">今すぐ同期</button>
+    <span id="syncConfigStatus" class="sync-status" role="status" aria-live="polite"></span>
+    <span class="backup-hint">書き出しについて：このアプリの中の画面では、ダウンロードも共有もスマホに渡らず、ファイルが残りません。「バックアップを書き出す」を押すと保存用の画面が出るので、「内容をコピーする」で全文をコピーして、メモ帳などに貼って控えてください。</span>
+  </div>
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261130-1105／起動:navigate／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261130-1210／起動:reload／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
@@ -1138,8 +1165,10 @@
   <div class="header-row header-main-row">
     <button id="folderButton" class="menu-btn" type="button" aria-label="メニューを開く">≡</button>
     <button id="headerClearSelectionButton" class="menu-btn" type="button" aria-label="選択を解除" hidden="">✕</button>
+    <button id="headerReorderCloseButton" class="menu-btn" type="button" aria-label="並び替えをキャンセル" hidden="">✕</button>
     <span id="headerTitle" class="header-title">すべて</span>
     <span id="headerReorderLabel" class="header-reorder-label" hidden="">並び替え中</span>
+    <button id="headerReorderHelpButton" class="header-help-btn" type="button" aria-label="並び替えのしかた" hidden="">？</button>
     <button id="headerReorderDoneButton" class="header-done-btn" type="button" hidden="">完了</button>
     <div class="bulk-action-area" id="headerBulkArea" hidden="">
       <button id="headerDeleteBtn" class="bulk-btn" type="button">削除</button>
@@ -2130,6 +2159,43 @@ var memoRepo = {
         });
       });
     });
+  },
+  /* 並び替えモードの「完了」でだけ呼ぶ：下書きの表示順（orderedIds）の
+     とおりに sortOrder のプールを配り直して一括保存する。並び替え中は
+     保存せず、この確定操作でのみ書き込む（「キャンセル」／端末の戻る
+     では呼ばれないため、元の順番のままになる）。
+     プールは確定時点の表示順（保存されている順）が持っていた値の列で、
+     他のフォルダやトップの固定順には影響しない。updatedAt は動かさない */
+  applyOrder: function(orderedIds){
+    if (!Array.isArray(orderedIds) || !orderedIds.length) return Promise.resolve(null);
+    var wanted = {}; orderedIds.forEach(function(id){ wanted[id] = 1; });
+    return memoRepo.all().then(function(all){
+      var byIdMap = {}; all.forEach(function(m){ byIdMap[m.id] = m; });
+      var draftIds = orderedIds.filter(function(id){ return !!byIdMap[id]; });
+      if (draftIds.length < 2) return null;
+      var currentIds = all.map(function(m){ return m.id; }).filter(function(id){ return !!wanted[id]; });
+      var pool = currentIds.map(function(id){ return memoEffectiveOrder(byIdMap[id]); });
+      var distinct = true;
+      for (var i = 1; i < pool.length; i++){ if (!(pool[i] < pool[i-1])) distinct = false; }
+      if (!distinct){
+        var base = Math.max.apply(null, pool.concat([Date.now()]));
+        pool = pool.map(function(_, i){ return base - i * 1000; });
+      }
+      var updates = draftIds.map(function(id, i){
+        var c = clone(byIdMap[id]); c.sortOrder = pool[i]; c.revision = (c.revision || 0) + 1; return c;
+      }).filter(function(c, i){ return c.sortOrder !== byIdMap[draftIds[i]].sortOrder; });
+      if (!updates.length) return null;
+      return openDatabase().then(function(db){
+        return new Promise(function(resolve, reject){
+          var tx = db.transaction(["memos","outbox"], "readwrite");
+          var store = tx.objectStore("memos"), outbox = tx.objectStore("outbox");
+          updates.forEach(function(u){ store.put(u); enqueueLatestEntityState(outbox, "memo", u, nowISO()); });
+          tx.oncomplete = function(){ dataChanged(); resolve(true); };
+          tx.onerror = function(){ reject(tx.error || new Error("メモの並び替えを保存できませんでした。")); };
+          tx.onabort = function(){ reject(tx.error || new Error("メモの並び替えが中止されました。")); };
+        });
+      });
+    });
   }
 };
 function batchUpdateMemos(memoIds, expectedRevisions, destinationFolderId, apply){
@@ -2459,11 +2525,19 @@ function inspectTodos(items){
 
 /* ---------- 状態と画面遷移 ---------- */
 var state = { screen:"list", currentMemoId:null, currentFolderId:null, listFilter:"", previewFilter:"", editorIsNew:false, editorBusy:false, history:[] };
-/* 並び替えモード：フォルダ内でのみ使う一時的な表示状態（保存しない）。
+/* 並び替えモード：フォルダ内でのみ使う一時的な表示状態。
    普段は false で ▲▼ を出さず、行の高さ・タイトル幅をトップと揃える。
-   フォルダバーの「並び替え」で true になり、「完了」／フォルダ切替／
-   検索開始で false に戻る */
+   フォルダバーの「並び替え」で true になり、「完了」／左上の✕／
+   端末の戻る／フォルダ切替／検索開始で false に戻る。
+   並び替えは「完了」を押すまで保存しない：モードに入った時点の順番を
+   reorderOriginalIds に控え、▲▼ は reorderDraftIds（下書き）の中だけを
+   入れ替えて表示に反映する。「完了」で下書きを一括保存して初めて成立し、
+   左上の✕／端末の戻るでは下書きを捨てて元の順番に戻る */
 var folderReorderMode = false;
+var reorderDraftIds = null;    /* 並び替えの下書き（表示順のメモID列） */
+var reorderOriginalIds = null; /* モードに入った時点の順番（取消で戻す先） */
+var reorderFolderId = null;    /* 下書きの対象フォルダ */
+var reorderBusy = false;       /* 「完了」の保存中（連打防止） */
 var SCREENS = ["list","preview","editor","folders"];
 function captureCtx(){
   return { screen: state.screen, currentFolderId: state.currentFolderId, listFilter: state.listFilter,
@@ -2613,7 +2687,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261130-1105";
+var BUILD_ID = "20261130-1210";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -3151,7 +3225,7 @@ function pushFolderEntry(){
 function handleFolderPop(){
   folderEntryPushed = false; folderEntrySeq = 0;
   folderCloseSeq++;
-  folderReorderMode = false;
+  discardReorderDraft(true);
   state.currentFolderId = null;
   /* 選択も一緒に解除されるため、選択用に積んだ履歴が残っていれば
      印を付けて、あとで消費されたときに飲み込めるようにする */
@@ -3174,6 +3248,87 @@ function disarmSelectionSilently(){
   if (!selectionState.entryPushed) return;
   selectionEntrySeq = 0;
   consumeOverlayEntry(selectionState, function(){});
+}
+/* ---------- 並び替えモードの確定／取消 ----------
+   モードに入るときは、他の重なり表示と同じく専用の履歴を1件積む。
+   端末の戻る1回目はその履歴だけを使って取消にし、フォルダ自体は
+   抜けない（フォルダ用の履歴はその下に残るので、次の戻るで通常どおり
+   トップへ戻れる）。「完了」／左上の✕ボタンで抜けるときは、
+   積んだ履歴を静かに消費して帳尻を合わせる */
+var reorderState = makeOverlayEntry(); /* 並び替えモード */
+var reorderEntrySeq = 0;               /* 並び替え用履歴を積んだ順序 */
+function clearReorderDraft(){
+  folderReorderMode = false;
+  reorderDraftIds = null;
+  reorderOriginalIds = null;
+  reorderFolderId = null;
+  reorderBusy = false;
+}
+/* フォルダ切替・検索開始など、別の操作の副作用でモードが終わるとき：
+   下書きを捨て、積んだ履歴には飲み込み用の印だけを付ける */
+function discardReorderDraft(stale){
+  if (stale){ staleOverlayEntry(reorderState); reorderEntrySeq = 0; }
+  clearReorderDraft();
+}
+/* ⋮の「並び替え」からモードに入る：選択を解除し、専用の履歴を1件積む。
+   下書きと元の順番の控えは、モードに入った直後の renderList が
+   今の表示順から作る */
+function startReorderMode(){
+  if (selectedMemoIds.size){ staleOverlayEntry(selectionState); selectionEntrySeq = 0; selectedMemoIds.clear(); }
+  folderReorderMode = true;
+  reorderFolderId = state.currentFolderId;
+  reorderDraftIds = null; reorderOriginalIds = null; reorderBusy = false;
+  pushOverlayEntry(reorderState, "reorder");
+  reorderEntrySeq = ++overlayEntrySeq;
+  renderList();
+}
+/* 「完了」：下書きが元の順番と違えば一括保存してからモードを抜ける。
+   順番が変わっていなければ保存せずに抜ける。保存に失敗したら
+   モードに留まり、下書きも残す（そのままやり直せるように） */
+function commitReorder(){
+  if (reorderBusy) return;
+  var draft = reorderDraftIds ? reorderDraftIds.slice() : null;
+  var changed = false;
+  if (draft && reorderOriginalIds){
+    if (draft.length !== reorderOriginalIds.length) changed = true;
+    else for (var i = 0; i < draft.length; i++){ if (draft[i] !== reorderOriginalIds[i]){ changed = true; break; } }
+  }
+  if (!changed || !draft){
+    clearReorderDraft();
+    consumeOverlayEntry(reorderState, function(){});
+    reorderEntrySeq = 0;
+    renderList();
+    return;
+  }
+  reorderBusy = true;
+  renderList();
+  memoRepo.applyOrder(draft).then(function(){
+    clearReorderDraft();
+    consumeOverlayEntry(reorderState, function(){});
+    reorderEntrySeq = 0;
+    renderList();
+  }).catch(function(e){
+    console.error(e);
+    reorderBusy = false;
+    renderList().then(function(){ return infoModal(e.message || "並び替えを保存できませんでした。"); });
+  });
+}
+/* 左上の✕ボタン：下書きを捨てて元の順番に戻り、積んだ履歴は
+   静かに消費する */
+function cancelReorderByButton(){
+  if (reorderBusy) return;
+  clearReorderDraft();
+  consumeOverlayEntry(reorderState, function(){});
+  reorderEntrySeq = 0;
+  renderList();
+}
+/* 端末の戻るで並び替え用の履歴が消費されたとき：取消として扱い、
+   下書きを捨てて元の順番に戻る。フォルダ表示には留まる */
+function handleReorderPop(){
+  overlayEntryPopped(reorderState);
+  reorderEntrySeq = 0;
+  clearReorderDraft();
+  renderList().catch(function(e){ console.error(e); });
 }
 /* 「すべて」タップでフォルダを抜けるとき：積んだ履歴を静かに消費する */
 function consumeFolderEntrySilently(){
@@ -3305,7 +3460,7 @@ function handleAnchorBack(){
     /* フォルダ一覧の復元（通常はフォルダ用の判定が先に処理するが、
        そちらをすり抜けた場合の受け皿）：フォルダを抜けてトップへ */
     folderEntryPushed = false; folderEntrySeq = 0;
-    folderReorderMode = false;
+    discardReorderDraft(true);
     state.currentFolderId = null;
     renderList().catch(function(e){ console.error(e); });
     renderRoute();
@@ -3506,6 +3661,14 @@ window.addEventListener("popstate", function(){
   if (replacePanelState.afterConsume){ overlayEntryPopped(replacePanelState); return; }
   if (replaceSessionState.afterConsume){ overlayEntryPopped(replaceSessionState); return; }
   if (selectionState.afterConsume){ overlayEntryPopped(selectionState); return; }
+  if (reorderState.afterConsume){
+    /* 前回の並び替え用エントリの飲み込み印が残ったまま新しい並び替えを
+       始めた場合、今のセッションのエントリが一番上にあり、消費された
+       のはそちらなので、印で飲み込まず取消として処理する。ボタン操作で
+       抜ける処理中の消費（entryPushed は下りている）は従来どおり飲み込む */
+    if (folderReorderMode && reorderState.entryPushed){ handleReorderPop(); return; }
+    overlayEntryPopped(reorderState); return;
+  }
   /* ポップアップ用の履歴が消費された場合：ポップアップだけを閉じて
      キャンセル相当の答えを返し、下の画面は遷移させない。ポップアップの
      履歴は画面の履歴より後に積まれているため、画面遷移（pendingBack）
@@ -3542,6 +3705,18 @@ window.addEventListener("popstate", function(){
      いるため、検索窓を消すと確認だけが宙に浮いてしまう） */
   if (state.screen === "editor" && replaceSession){
     handleReplaceSessionPop();
+    return;
+  }
+  /* 並び替え用の履歴が消費された場合：並び替えは取消になり、下書きを
+     捨てて元の順番に戻り、フォルダ表示に留まる（フォルダは抜けない）。
+     「完了」を押したときだけ並び替えが成立する。並び替え用の履歴は
+     選択・フォルダ・検索より後に積まれているとき（並び替えが一番上の
+     状態のとき）だけ先に処理し、そうでなければ各側に譲る */
+  if (reorderState.entryPushed && state.screen === "list" && folderReorderMode &&
+      (!searchEntryPushed || reorderEntrySeq >= searchEntrySeq) &&
+      (!folderEntryPushed || reorderEntrySeq >= folderEntrySeq) &&
+      (!selectionState.entryPushed || reorderEntrySeq >= selectionEntrySeq)){
+    handleReorderPop();
     return;
   }
   /* 選択モード用の履歴が消費された場合：選択だけを解除して一覧に
@@ -3637,7 +3812,7 @@ function renderFolderChips(folders, headers){
       var fid = b.getAttribute("data-folder") || null;
       var apply = function(){
         var wasFolder = !!state.currentFolderId;
-        folderReorderMode = false;
+        discardReorderDraft(true);
         state.currentFolderId = fid;
         /* フォルダ切り替えで選択が解除されるときは、選択用に積んだ
            履歴に印を付けて、あとで消費されたときに飲み込めるようにする */
@@ -3670,8 +3845,11 @@ function renderBulkToolbar(folders){
 /* ヘッダー1段目の中身を状態で切り替える（行は増やさない）：
    - 通常（トップ）：≡ ＋「すべて」
    - フォルダ表示：≡ ＋ フォルダ名 ＋ ⋮（中に「並び替え」）
-   - 並び替え中：フォルダ名 ＋「並び替え中」＋「完了」
+   - 並び替え中：✕ ＋ フォルダ名 ＋「並び替え中」＋「？」＋「完了」
+     （✕が取消の役目。「？」は並び替えのしかたの説明をポップアップで出す）
    - 選択中：✕ ＋「N件選択中」＋「削除」「移動」（✕が解除の役目）
+   並び替え中と選択中はどちらも「いつもの画面ではないモード」なので、
+   左上の✕で抜ける形に揃える（右側にそのモードの実行ボタンを置く）
    以前はフォルダバーと選択ツールバーを一覧の上に出していたため、
    フォルダを開く／チェックを入れるたびに一覧が下へずれていた */
 function renderHeaderChrome(folders, selecting){
@@ -3682,12 +3860,14 @@ function renderHeaderChrome(folders, selecting){
   folders.forEach(function(f){ if (f.id === state.currentFolderId) folderName = f.name; });
   var title = byId("headerTitle");
   if (title) title.textContent = selecting ? (selectedMemoIds.size + "件選択中") : (isFolderView ? folderName : "すべて");
-  var menuBtn = byId("folderButton"); if (menuBtn) menuBtn.hidden = selecting;
+  var menuBtn = byId("folderButton"); if (menuBtn) menuBtn.hidden = selecting || canReorder;
   var clearBtn = byId("headerClearSelectionButton"); if (clearBtn) clearBtn.hidden = !selecting;
+  var reorderCloseBtn = byId("headerReorderCloseButton"); if (reorderCloseBtn){ reorderCloseBtn.hidden = selecting || !canReorder; reorderCloseBtn.disabled = !!reorderBusy; }
   var bulkArea = byId("headerBulkArea"); if (bulkArea) bulkArea.hidden = !selecting;
   var dotsBtn = byId("headerMenuButton"); if (dotsBtn) dotsBtn.hidden = selecting || !isFolderView || canReorder;
   var label = byId("headerReorderLabel"); if (label) label.hidden = selecting || !canReorder;
-  var doneBtn = byId("headerReorderDoneButton"); if (doneBtn) doneBtn.hidden = selecting || !canReorder;
+  var helpBtn = byId("headerReorderHelpButton"); if (helpBtn){ helpBtn.hidden = selecting || !canReorder; helpBtn.disabled = !!reorderBusy; }
+  var doneBtn = byId("headerReorderDoneButton"); if (doneBtn){ doneBtn.hidden = selecting || !canReorder; doneBtn.disabled = !!reorderBusy; }
   /* ⋮が不要な状態（選択中・トップ）では、開いたままのメニューを閉じておく。
      履歴の対応は renderRoute と同じく印を付けて飲み込めるようにする */
   if (selecting || !isFolderView){
@@ -3713,7 +3893,7 @@ function renderList(){
     /* 並び替えモードでないとき・検索中・トップではモードを解除する。
        これにより普段のフォルダ内一覧は ▲▼ なしでトップと完全に
        同じ行の高さ・タイトル幅になる */
-    if (!isFolderView || q) folderReorderMode = false;
+    if (!isFolderView || q) discardReorderDraft(true);
     var canReorder = isFolderView && !q && folderReorderMode;
     var ordered = memos.slice();
     if (!isFolderView){
@@ -3727,16 +3907,38 @@ function renderList(){
       return (!state.currentFolderId || m.folderId === state.currentFolderId) &&
         (!q || (String(m.title||"") + "\n" + String(m.content||"")).toLowerCase().indexOf(q) >= 0);
     });
+    /* 並び替え中は、保存されている順ではなく下書きの順で表示する
+       （▲▼ は下書きの中だけを入れ替え、「完了」まで保存しない）。
+       下書きがまだ無い（モードに入った直後）ときは、今の表示順を
+       そのまま下書きと元の順番の控えにする。下書きに無いメモが
+       増えていたら（同期で届いた等）末尾に足し、下書きと控えの
+       両方へ同じ位置で追加して「変更あり」と誤判定しないようにする */
+    if (canReorder){
+      if (!reorderDraftIds || reorderFolderId !== state.currentFolderId){
+        reorderDraftIds = filtered.map(function(m){ return m.id; });
+        reorderOriginalIds = reorderDraftIds.slice();
+        reorderFolderId = state.currentFolderId;
+      } else {
+        if (!reorderOriginalIds) reorderOriginalIds = reorderDraftIds.slice();
+        var draftPos = {}; reorderDraftIds.forEach(function(id, i){ draftPos[id] = i; });
+        var inDraft = [], notInDraft = [];
+        filtered.forEach(function(m){
+          if (Object.prototype.hasOwnProperty.call(draftPos, m.id)) inDraft.push(m); else notInDraft.push(m);
+        });
+        inDraft.sort(function(a, b){ return draftPos[a.id] - draftPos[b.id]; });
+        notInDraft.forEach(function(m){ reorderDraftIds.push(m.id); reorderOriginalIds.push(m.id); });
+        filtered = inDraft.concat(notInDraft);
+      }
+    }
     renderFolderChips(folders, headers);
     var folderName = {}; folders.forEach(function(f){ folderName[f.id] = f.name; });
     /* フォルダ名・並び替え・選択中の表示は、すべてヘッダー1段目の中で
        切り替える（renderHeaderChrome）。一覧側にバーは出さない */
     var memoListEl = byId("memoList");
     if (memoListEl) memoListEl.classList.toggle("is-reordering", !!canReorder);
-    byId("memoList").innerHTML = (canReorder && filtered.length >= 2
-      ? '<p class="memo-order-hint">▲ ▼ で順番を変えられます。終わったら上の「完了」を押してください。このフォルダの中だけの順番で、トップ（すべて）の順番は変わりません。</p>'
-      : (canReorder ? '<p class="memo-order-hint">並び替え中です。メモが2件以上あると ▲ ▼ で並び替えできます。終わったら上の「完了」を押してください。</p>' : "")) +
-    filtered.map(function(m, idx){
+    /* 並び替えの説明文は一覧の先頭には出さない（一覧を押し下げてしまうため）。
+       説明はヘッダーの「？」ボタンからポップアップで出す場所へしまった */
+    byId("memoList").innerHTML = filtered.map(function(m, idx){
       var todos = Array.isArray(m.todoItems) ? m.todoItems : [];
       var done = todos.filter(function(t){ return t.completed; }).length;
       var badge = todos.length ? '<span class="todo-badge">ToDo ' + done + "/" + todos.length + '</span>' : "";
@@ -3791,15 +3993,19 @@ function renderList(){
         openPreview(b.getAttribute("data-memo"));
       });
     });
-    var visibleIds = filtered.map(function(m){ return m.id; });
     byId("memoList").querySelectorAll("[data-move-up],[data-move-down]").forEach(function(b){
       b.addEventListener("click", function(){
+        /* ▲▼ は下書きの中だけを入れ替えて表示に反映する。保存はしない
+           （「完了」を押したときだけ memoRepo.applyOrder で一括保存し、
+           左上の✕／端末の戻るでは下書きを捨てて元に戻す） */
+        if (reorderBusy || !reorderDraftIds) return;
         var isUp = b.hasAttribute("data-move-up");
         var id = b.getAttribute(isUp ? "data-move-up" : "data-move-down");
-        b.disabled = true;
-        memoRepo.move(id, isUp ? -1 : 1, visibleIds)
-          .then(function(){ return renderList(); })
-          .catch(function(e){ console.error(e); return renderList().then(function(){ return infoModal(e.message || "並び替えを保存できませんでした。"); }); });
+        var idx = reorderDraftIds.indexOf(id);
+        var target = idx + (isUp ? -1 : 1);
+        if (idx < 0 || target < 0 || target >= reorderDraftIds.length) return;
+        var tmpId = reorderDraftIds[idx]; reorderDraftIds[idx] = reorderDraftIds[target]; reorderDraftIds[target] = tmpId;
+        renderList();
       });
     });
     renderBulkToolbar(folders);
@@ -4969,13 +5175,25 @@ function buildStandaloneHTML(){
      初期状態（≡＋「すべて」）に戻してから書き出す */
   var headerTitleEl = root.querySelector("#headerTitle"); if (headerTitleEl) headerTitleEl.textContent = "すべて";
   var folderBtnEl = root.querySelector("#folderButton"); if (folderBtnEl) folderBtnEl.removeAttribute("hidden");
-  ["headerClearSelectionButton","headerReorderLabel","headerReorderDoneButton","headerBulkArea","headerMenuButton"].forEach(function(id){
+  ["headerClearSelectionButton","headerReorderCloseButton","headerReorderLabel","headerReorderHelpButton","headerReorderDoneButton","headerBulkArea","headerMenuButton"].forEach(function(id){
     var el = root.querySelector("#" + id); if (el) el.setAttribute("hidden", "");
   });
   ["headerDeleteBtn","headerMoveBtn"].forEach(function(id){
     var el = root.querySelector("#" + id); if (el) el.classList.remove("active");
   });
   var memoListEl2 = root.querySelector("#memoList"); if (memoListEl2) memoListEl2.classList.remove("is-reordering");
+  /* 「復元方法」の説明は閉じた状態で書き出す（開いたまま書き出すと、
+     単独版でも最初から展開されてしまうため） */
+  var restoreHelpEl = root.querySelector("#restoreHelpText"); if (restoreHelpEl) restoreHelpEl.setAttribute("hidden", "");
+  var restoreHelpBtnEl = root.querySelector("#restoreHelpButton"); if (restoreHelpBtnEl) restoreHelpBtnEl.setAttribute("aria-expanded", "false");
+  /* 「単独版」「同期」のセクションも閉じた状態で書き出す（開いたまま
+     書き出すと、単独版でも最初から展開されてしまうため） */
+  ["standaloneSection","syncSection"].forEach(function(id){
+    var el = root.querySelector("#" + id); if (el) el.setAttribute("hidden", "");
+  });
+  ["standaloneSectionToggle","syncSectionToggle"].forEach(function(id){
+    var el = root.querySelector("#" + id); if (el) el.setAttribute("aria-expanded", "false");
+  });
   var coldBar = root.querySelector("#coldResumeBar"); if (coldBar) coldBar.setAttribute("hidden", "");
   var coldText = root.querySelector("#coldResumeText"); if (coldText) coldText.textContent = "";
   var integrity = root.querySelector("#integrityNotice"); if (integrity) integrity.setAttribute("hidden", "");
@@ -5795,18 +6013,21 @@ function bindEvents(){
   });
   /* ⋮の中の「並び替え」：メニューを閉じてから並び替えモードに入る。
      入るときは選択を解除してから、▲▼ だけが出る状態にする。
-     出るときはヘッダーの「完了」で通常表示に戻す */
+     出るときは「完了」で確定、左上の✕／端末の戻るで取消になる
+     （詳しくは「並び替えモードの確定／取消」の節を参照） */
   byId("headerReorderStartButton").addEventListener("click", function(){
-    closeOptionsMenuAndThen(function(){
-      if (selectedMemoIds.size){ staleOverlayEntry(selectionState); selectionEntrySeq = 0; selectedMemoIds.clear(); }
-      folderReorderMode = true;
-      renderList();
-    });
+    closeOptionsMenuAndThen(function(){ startReorderMode(); });
   });
-  byId("headerReorderDoneButton").addEventListener("click", function(){
-    folderReorderMode = false;
-    renderList();
+  byId("headerReorderDoneButton").addEventListener("click", function(){ commitReorder(); });
+  /* 並び替え中の「？」：以前は一覧の先頭に常時出していた説明文を、ここへ
+     しまった。押したときだけポップアップで出す。ポップアップは既存の
+     モーダルの仕組みを使うため、端末の戻るではポップアップだけが閉じて
+     並び替えモードは続く（下書きもそのまま残る） */
+  byId("headerReorderHelpButton").addEventListener("click", function(){
+    infoModal("並び替えのしかた\n\n▲ ▼ で順番を変えられます（メモが2件以上あるとき）。\n「完了」を押すと並び替えが確定します。左上の ✕ かスマホの戻るでやめると、元の順番に戻ります。\nこのフォルダの中だけの順番で、トップ（すべて）の順番は変わりません。");
   });
+  /* 並び替え中の✕：選択中の✕と同じ位置・役目（変更を捨ててモードを抜ける） */
+  byId("headerReorderCloseButton").addEventListener("click", function(){ cancelReorderByButton(); });
   /* 選択中の✕：以前のツールバーの「解除」と同じ役目（ヘッダー内で完結） */
   byId("headerClearSelectionButton").addEventListener("click", function(){
     selectedMemoIds.clear(); disarmSelectionSilently(); renderList();
@@ -6181,6 +6402,25 @@ function bindEvents(){
   byId("standaloneSheetClose").addEventListener("click", requestCloseStandaloneSheet);
   byId("standaloneSheetOverlay").addEventListener("click", function(e){ if (e.target === this) requestCloseStandaloneSheet(); });
   byId("importBackupPasteButton").addEventListener("click", function(){ closeDrawerAndThen(function(){ openPasteRestore(); }); });
+  /* 「復元方法」リンク：復元の説明文は常時表示せず、押したときだけ
+     その場で展開する（もう一度押すと閉じる）。ドロワーは開いたまま。
+     実行ボタンと見分けがつくよう、ボックスではなく文字だけのリンクにしている */
+  byId("restoreHelpButton").addEventListener("click", function(){
+    var text = byId("restoreHelpText"), btn = byId("restoreHelpButton");
+    if (!text || !btn) return;
+    text.hidden = !text.hidden;
+    btn.setAttribute("aria-expanded", text.hidden ? "false" : "true");
+  });
+  /* 「単独版」「同期」のセクション：普段は見出しだけを出し、押したときだけ
+     中身（ボタン・入力欄・説明）を展開する（もう一度押すと閉じる） */
+  [["standaloneSectionToggle","standaloneSection"],["syncSectionToggle","syncSection"]].forEach(function(pair){
+    var btn = byId(pair[0]), panel = byId(pair[1]);
+    if (!btn || !panel) return;
+    btn.addEventListener("click", function(){
+      panel.hidden = !panel.hidden;
+      btn.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
+    });
+  });
   byId("pasteRestoreCancel").addEventListener("click", requestClosePasteRestore);
   byId("pasteRestoreOverlay").addEventListener("click", function(e){ if (e.target === this) requestClosePasteRestore(); });
   byId("pasteRestoreRunButton").addEventListener("click", function(){
