@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" style="--safe-area-inset-top: 0.0px; --safe-area-inset-bottom: 24.0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px; --app-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-top: 0.0px; --twsa-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-left: 0px; --twsa-safe-area-inset-right: 0px;"><head><style>:root{--header-height:0px;--bottom-padding:24px}body{padding-top:var(--header-height,0)}</style><script>!function(){var r=document.getElementById('root');if(!r)return;new MutationObserver(function(m,o){if(r.children.length>0){document.body.style.paddingTop='0';o.disconnect()}}).observe(r,{childList:true})}()</script><style>html img,html video,html canvas{height:revert-layer}</style>
+<html lang="ja" style="--safe-area-inset-top: 0.0px; --safe-area-inset-bottom: 24.0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px; --app-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-top: 0.0px; --twsa-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-left: 0px; --twsa-safe-area-inset-right: 0px; --header-height: 0px; --bottom-padding: 24px;"><head><style>:root{--header-height:0px;--bottom-padding:24px}body{padding-top:var(--header-height,0)}</style><script>!function(){var r=document.getElementById('root');if(!r)return;new MutationObserver(function(m,o){if(r.children.length>0){document.body.style.paddingTop='0';o.disconnect()}}).observe(r,{childList:true})}()</script><style>html img,html video,html canvas{height:revert-layer}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
@@ -26,9 +26,27 @@
   :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   input[type="checkbox"]{accent-color:#3a4d5c}
 
-  /* ===== トップのバー（v11.4の header そのまま） ===== */
-  .app-header{background:#fff;padding:10px 15px;display:flex;align-items:center;
-    border-bottom:1px solid #ddd;gap:10px;flex-shrink:0;z-index:100}
+  /* ===== トップのバー（ClevNote風：1段目＝≡＋名前＋⋮、2段目＝検索バー） =====
+     フォルダ表示・並び替え中・選択中では行を増やさず、1段目の中身だけを
+     切り替える。一覧が下へ押し下げられることがないようにするため */
+  .app-header{background:#fff;padding:0;display:flex;flex-direction:column;
+    border-bottom:1px solid #ddd;gap:0;flex-shrink:0;z-index:100;position:relative}
+  .header-row{display:flex;align-items:center;gap:10px}
+  /* 1段目（≡＋フォルダ名＋⋮）はドロワーと同じ紺色にして、文字・アイコンは
+     ドロワーと同じ白にする。検索バーの行（2段目）は今まで通り白地のまま */
+  .header-main-row{background:var(--sidebar-bg);color:#fff;padding:10px 15px}
+  .header-main-row .menu-btn{color:#fff}
+  .header-main-row .options-btn{color:#fff}
+  .header-main-row .header-reorder-label{color:rgba(255,255,255,.85)}
+  .header-main-row .bulk-btn{border-color:rgba(255,255,255,.55);color:rgba(255,255,255,.75)}
+  .header-search-row{padding:8px 15px 10px}
+  .header-title{font-weight:bold;font-size:16px;flex:1;min-width:0;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .header-reorder-label{font-size:12px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+  .header-done-btn{background:var(--accent);border:1px solid var(--accent);color:#fff;font-weight:bold;
+    border-radius:4px;padding:6px 12px;font-size:13px;cursor:pointer;flex-shrink:0;white-space:nowrap}
+  .header-menu-btn{flex-shrink:0}
+  #headerOptionsMenu{top:56px}
   .menu-btn{font-size:24px;cursor:pointer;background:none;border:none;padding:5px;color:var(--text);line-height:1}
   .search-bar{flex:1;padding:8px 12px;border:1px solid #ccc;border-radius:20px;
     font-size:14px;outline:none;min-width:0;background:#fff}
@@ -56,17 +74,18 @@
   .memo-meta span:first-child{color:#666}
   .memo-meta span:last-child{color:#888}
   .memo-item .todo-badge{display:inline-block;margin-left:10px;font-size:11px;color:#666;flex-shrink:0}
-  .memo-move-btns{display:flex;flex-direction:column;gap:3px;flex-shrink:0;margin-left:8px}
+  /* 並び替えボタンは横並びにする。縦2段だとボタン側がメタ情報2行より
+     高くなり、フォルダ内だけ行（枠）の高さがトップと変わってしまうため。
+     横並びなら高さ約23pxでメタ情報（約31px）に収まり、両画面で揃う */
+  .memo-move-btns{display:flex;flex-direction:row;gap:4px;flex-shrink:0;margin-left:8px;align-items:center}
   .memo-move-btn{background:#fff;border:1px solid #ddd;border-radius:4px;color:#555;font-size:11px;line-height:1;padding:5px 7px;cursor:pointer;min-width:30px}
   .memo-move-btn:disabled{opacity:.35;cursor:not-allowed}
   .memo-order-hint{font-size:12px;color:#888;padding:2px 4px 8px;line-height:1.5}
+  .memo-list.is-reordering .memo-item-row{box-shadow:0 1px 3px rgba(0,0,0,.1),inset 3px 0 0 var(--sidebar-bg)}
   .empty-state{text-align:center;color:#888;padding:40px 12px;font-size:14px}
   .muted{color:#666;font-size:13px}
   .integrity-notice{margin:0 0 8px;padding:10px 12px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.1);
     background:#fff;font-size:13px;line-height:1.55;white-space:pre-wrap}
-  .bulk-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:8px 10px;margin:0 0 8px;
-    border-radius:6px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1);font-size:13px}
-  .bulk-toolbar .prog-hidden{display:none !important}
   .recovery-panel{margin:0 0 8px;padding:12px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.1);background:#fff}
   .recovery-panel h2{margin:0 0 7px;font-size:15px}
   .recovery-panel>p{line-height:1.55}
@@ -1110,17 +1129,29 @@
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261127-1224／起動:reload／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261130-1105／起動:navigate／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
 
 <header class="app-header">
-  <button id="folderButton" class="menu-btn" type="button" aria-label="メニューを開く">≡</button>
-  <input id="searchInput" class="search-bar" type="search" placeholder="メモを検索..." aria-label="メモを検索">
-  <div class="bulk-action-area">
-    <button id="headerDeleteBtn" class="bulk-btn" type="button">削除</button>
-    <button id="headerMoveBtn" class="bulk-btn" type="button">移動</button>
+  <div class="header-row header-main-row">
+    <button id="folderButton" class="menu-btn" type="button" aria-label="メニューを開く">≡</button>
+    <button id="headerClearSelectionButton" class="menu-btn" type="button" aria-label="選択を解除" hidden="">✕</button>
+    <span id="headerTitle" class="header-title">すべて</span>
+    <span id="headerReorderLabel" class="header-reorder-label" hidden="">並び替え中</span>
+    <button id="headerReorderDoneButton" class="header-done-btn" type="button" hidden="">完了</button>
+    <div class="bulk-action-area" id="headerBulkArea" hidden="">
+      <button id="headerDeleteBtn" class="bulk-btn" type="button">削除</button>
+      <button id="headerMoveBtn" class="bulk-btn" type="button">移動</button>
+    </div>
+    <button id="headerMenuButton" class="btn options-btn header-menu-btn" type="button" aria-label="フォルダの操作メニュー" hidden="">⋮</button>
+  </div>
+  <div class="header-row header-search-row">
+    <input id="searchInput" class="search-bar" type="search" placeholder="メモを検索..." aria-label="メモを検索">
+  </div>
+  <div id="headerOptionsMenu" class="options-menu" hidden="">
+    <button id="headerReorderStartButton" class="options-item" type="button">並び替え</button>
   </div>
 </header>
 
@@ -1145,13 +1176,13 @@
       <p style="margin:10px 0 0"><button id="draftRecoveryCloseButton" class="secondary-button" type="button">あとで閉じる（下書きは残す）</button></p>
     </section>
 
-    <div id="bulkToolbar" class="bulk-toolbar" hidden="">
-      <span id="selectedCount"></span>
-      <span class="muted">上の「削除」「移動」で操作できます</span>
-      <select id="bulkFolderSelect" class="prog-hidden" aria-label="移動先フォルダ" tabindex="-1" aria-hidden="true"></select>
-      <button id="bulkMoveButton" class="prog-hidden" type="button" tabindex="-1" aria-hidden="true">移動</button>
-      <button id="bulkDeleteButton" class="prog-hidden" type="button" tabindex="-1" aria-hidden="true">削除</button>
-      <button id="clearSelectionButton" class="secondary-button" type="button" style="margin-left:auto">解除</button>
+    <!-- 一括操作の実処理用（画面には出さない）。ヘッダーの「削除」「移動」と
+         移動先ダイアログが、これらを経由して動く。選択中の表示はヘッダー側で
+         切り替えるため、一覧側にツールバーは出さない -->
+    <div hidden="" aria-hidden="true">
+      <select id="bulkFolderSelect" aria-label="移動先フォルダ" tabindex="-1"></select>
+      <button id="bulkMoveButton" type="button" tabindex="-1">移動</button>
+      <button id="bulkDeleteButton" type="button" tabindex="-1">削除</button>
     </div>
     <div id="memoList" class="memo-list"></div>
     <p id="emptyState" class="empty-state" hidden="">メモはまだありません。右下の「＋」から作れます。</p>
@@ -2428,6 +2459,11 @@ function inspectTodos(items){
 
 /* ---------- 状態と画面遷移 ---------- */
 var state = { screen:"list", currentMemoId:null, currentFolderId:null, listFilter:"", previewFilter:"", editorIsNew:false, editorBusy:false, history:[] };
+/* 並び替えモード：フォルダ内でのみ使う一時的な表示状態（保存しない）。
+   普段は false で ▲▼ を出さず、行の高さ・タイトル幅をトップと揃える。
+   フォルダバーの「並び替え」で true になり、「完了」／フォルダ切替／
+   検索開始で false に戻る */
+var folderReorderMode = false;
 var SCREENS = ["list","preview","editor","folders"];
 function captureCtx(){
   return { screen: state.screen, currentFolderId: state.currentFolderId, listFilter: state.listFilter,
@@ -2577,7 +2613,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261127-1224";
+var BUILD_ID = "20261130-1105";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -2796,6 +2832,7 @@ function renderRoute(){
   document.body.setAttribute("data-screen", state.screen);
   var pm = byId("previewOptionsMenu"); if (pm) pm.hidden = true;
   var em = byId("editorOptionsMenu"); if (em) em.hidden = true;
+  var hm = byId("headerOptionsMenu"); if (hm) hm.hidden = true;
   /* 画面遷移でメニューが閉じたとき、積んだままの履歴があれば印を付けて
      あとで消費されたときに飲み込めるようにする */
   staleOverlayEntry(optionsMenuState);
@@ -3114,6 +3151,7 @@ function pushFolderEntry(){
 function handleFolderPop(){
   folderEntryPushed = false; folderEntrySeq = 0;
   folderCloseSeq++;
+  folderReorderMode = false;
   state.currentFolderId = null;
   /* 選択も一緒に解除されるため、選択用に積んだ履歴が残っていれば
      印を付けて、あとで消費されたときに飲み込めるようにする */
@@ -3267,6 +3305,7 @@ function handleAnchorBack(){
     /* フォルダ一覧の復元（通常はフォルダ用の判定が先に処理するが、
        そちらをすり抜けた場合の受け皿）：フォルダを抜けてトップへ */
     folderEntryPushed = false; folderEntrySeq = 0;
+    folderReorderMode = false;
     state.currentFolderId = null;
     renderList().catch(function(e){ console.error(e); });
     renderRoute();
@@ -3347,12 +3386,13 @@ function isFabMenuOpen(){ var m = byId("fabMenu"); return !!(m && !m.hidden); }
 /* ⋮メニュー（プレビュー／編集）が開いているか。メニューは renderRoute() が
    画面遷移のたびに両方閉じるなど対で扱われているため、判定も対にする */
 function isOptionsMenuOpen(){
-  var pm = byId("previewOptionsMenu"), em = byId("editorOptionsMenu");
-  return !!((pm && !pm.hidden) || (em && !em.hidden));
+  var pm = byId("previewOptionsMenu"), em = byId("editorOptionsMenu"), hm = byId("headerOptionsMenu");
+  return !!((pm && !pm.hidden) || (em && !em.hidden) || (hm && !hm.hidden));
 }
 function closeOptionsMenus(){
   var pm = byId("previewOptionsMenu"); if (pm) pm.hidden = true;
   var em = byId("editorOptionsMenu"); if (em) em.hidden = true;
+  var hm = byId("headerOptionsMenu"); if (hm) hm.hidden = true;
 }
 /* ⋮メニューを開く：端末の戻るでメニューだけを閉じられるよう、
    開くときに専用の履歴を1件積む */
@@ -3597,6 +3637,7 @@ function renderFolderChips(folders, headers){
       var fid = b.getAttribute("data-folder") || null;
       var apply = function(){
         var wasFolder = !!state.currentFolderId;
+        folderReorderMode = false;
         state.currentFolderId = fid;
         /* フォルダ切り替えで選択が解除されるときは、選択用に積んだ
            履歴に印を付けて、あとで消費されたときに飲み込めるようにする */
@@ -3618,14 +3659,41 @@ function renderFolderChips(folders, headers){
   });
 }
 function renderBulkToolbar(folders){
-  var toolbar = byId("bulkToolbar");
-  toolbar.hidden = selectedMemoIds.size === 0;
-  byId("selectedCount").textContent = selectedMemoIds.size + "件選択中";
+  var selecting = selectedMemoIds.size > 0;
   var hd = byId("headerDeleteBtn"), hm = byId("headerMoveBtn");
-  if (hd) hd.classList.toggle("active", selectedMemoIds.size > 0);
-  if (hm) hm.classList.toggle("active", selectedMemoIds.size > 0);
+  if (hd) hd.classList.toggle("active", selecting);
+  if (hm) hm.classList.toggle("active", selecting);
   byId("bulkFolderSelect").innerHTML = '<option value="">フォルダなし</option>' +
     folders.map(function(f){ return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>'; }).join("");
+  renderHeaderChrome(folders, selecting);
+}
+/* ヘッダー1段目の中身を状態で切り替える（行は増やさない）：
+   - 通常（トップ）：≡ ＋「すべて」
+   - フォルダ表示：≡ ＋ フォルダ名 ＋ ⋮（中に「並び替え」）
+   - 並び替え中：フォルダ名 ＋「並び替え中」＋「完了」
+   - 選択中：✕ ＋「N件選択中」＋「削除」「移動」（✕が解除の役目）
+   以前はフォルダバーと選択ツールバーを一覧の上に出していたため、
+   フォルダを開く／チェックを入れるたびに一覧が下へずれていた */
+function renderHeaderChrome(folders, selecting){
+  var isFolderView = !!state.currentFolderId;
+  var q = state.listFilter.toLowerCase();
+  var canReorder = isFolderView && !q && folderReorderMode;
+  var folderName = "フォルダ";
+  folders.forEach(function(f){ if (f.id === state.currentFolderId) folderName = f.name; });
+  var title = byId("headerTitle");
+  if (title) title.textContent = selecting ? (selectedMemoIds.size + "件選択中") : (isFolderView ? folderName : "すべて");
+  var menuBtn = byId("folderButton"); if (menuBtn) menuBtn.hidden = selecting;
+  var clearBtn = byId("headerClearSelectionButton"); if (clearBtn) clearBtn.hidden = !selecting;
+  var bulkArea = byId("headerBulkArea"); if (bulkArea) bulkArea.hidden = !selecting;
+  var dotsBtn = byId("headerMenuButton"); if (dotsBtn) dotsBtn.hidden = selecting || !isFolderView || canReorder;
+  var label = byId("headerReorderLabel"); if (label) label.hidden = selecting || !canReorder;
+  var doneBtn = byId("headerReorderDoneButton"); if (doneBtn) doneBtn.hidden = selecting || !canReorder;
+  /* ⋮が不要な状態（選択中・トップ）では、開いたままのメニューを閉じておく。
+     履歴の対応は renderRoute と同じく印を付けて飲み込めるようにする */
+  if (selecting || !isFolderView){
+    var menu = byId("headerOptionsMenu");
+    if (menu && !menu.hidden){ menu.hidden = true; staleOverlayEntry(optionsMenuState); }
+  }
 }
 function renderList(){
   return Promise.all([memoRepo.all(), folderRepo.all(), headerRepo.all()]).then(function(res){
@@ -3642,7 +3710,11 @@ function renderList(){
        並び替えても sortOrder の付け替えはそのフォルダのメモの
        中だけで行われるため、トップの固定順は変わらない。 */
     var isFolderView = !!state.currentFolderId;
-    var canReorder = isFolderView && !q;
+    /* 並び替えモードでないとき・検索中・トップではモードを解除する。
+       これにより普段のフォルダ内一覧は ▲▼ なしでトップと完全に
+       同じ行の高さ・タイトル幅になる */
+    if (!isFolderView || q) folderReorderMode = false;
+    var canReorder = isFolderView && !q && folderReorderMode;
     var ordered = memos.slice();
     if (!isFolderView){
       ordered.sort(function(a,b){
@@ -3657,8 +3729,13 @@ function renderList(){
     });
     renderFolderChips(folders, headers);
     var folderName = {}; folders.forEach(function(f){ folderName[f.id] = f.name; });
+    /* フォルダ名・並び替え・選択中の表示は、すべてヘッダー1段目の中で
+       切り替える（renderHeaderChrome）。一覧側にバーは出さない */
+    var memoListEl = byId("memoList");
+    if (memoListEl) memoListEl.classList.toggle("is-reordering", !!canReorder);
     byId("memoList").innerHTML = (canReorder && filtered.length >= 2
-      ? '<p class="memo-order-hint">このフォルダ内では各メモの ↑ ↓ で並び替えできます。トップ（すべて）の順番は固定です。</p>' : "") +
+      ? '<p class="memo-order-hint">▲ ▼ で順番を変えられます。終わったら上の「完了」を押してください。このフォルダの中だけの順番で、トップ（すべて）の順番は変わりません。</p>'
+      : (canReorder ? '<p class="memo-order-hint">並び替え中です。メモが2件以上あると ▲ ▼ で並び替えできます。終わったら上の「完了」を押してください。</p>' : "")) +
     filtered.map(function(m, idx){
       var todos = Array.isArray(m.todoItems) ? m.todoItems : [];
       var done = todos.filter(function(t){ return t.completed; }).length;
@@ -3668,15 +3745,17 @@ function renderList(){
       var where = m.folderId && folderName[m.folderId] ? esc(folderName[m.folderId]) : "未分類";
       var titleForLabel = m.title || "タイトルなし";
       return '<div class="memo-item-row">' +
-        '<label class="memo-select-label"><input class="memo-select" type="checkbox" aria-label="メモを選択" data-select="' + esc(m.id) + '"' + (selectedMemoIds.has(m.id) ? " checked" : "") + '></label>' +
+        /* 並び替え中は選択チェックを出さない（誤操作防止と幅の確保） */
+        (canReorder ? "" :
+        '<label class="memo-select-label"><input class="memo-select" type="checkbox" aria-label="メモを選択" data-select="' + esc(m.id) + '"' + (selectedMemoIds.has(m.id) ? " checked" : "") + '></label>') +
         '<button type="button" class="memo-item" data-memo="' + esc(m.id) + '"><span class="memo-info">' +
         '<span class="memo-title">' + esc(m.title || "タイトルなし") + '</span>' + badge +
         '<span class="memo-meta"><span>' + esc(dateStr) + '</span><span>' + where + '</span></span>' +
         '</span></button>' +
         (canReorder ?
         '<span class="memo-move-btns">' +
-        '<button type="button" class="memo-move-btn" data-move-up="' + esc(m.id) + '" aria-label="' + esc(titleForLabel) + 'を上へ移動" title="上へ移動"' + (idx === 0 ? " disabled" : "") + '>↑</button>' +
-        '<button type="button" class="memo-move-btn" data-move-down="' + esc(m.id) + '" aria-label="' + esc(titleForLabel) + 'を下へ移動" title="下へ移動"' + (idx === filtered.length - 1 ? " disabled" : "") + '>↓</button>' +
+        '<button type="button" class="memo-move-btn" data-move-up="' + esc(m.id) + '" aria-label="' + esc(titleForLabel) + 'を上へ移動" title="上へ移動"' + (idx === 0 ? " disabled" : "") + '>▲</button>' +
+        '<button type="button" class="memo-move-btn" data-move-down="' + esc(m.id) + '" aria-label="' + esc(titleForLabel) + 'を下へ移動" title="下へ移動"' + (idx === filtered.length - 1 ? " disabled" : "") + '>▼</button>' +
         '</span>' : "") +
         '</div>';
     }).join("");
@@ -3705,7 +3784,12 @@ function renderList(){
       });
     });
     byId("memoList").querySelectorAll("[data-memo]").forEach(function(b){
-      b.addEventListener("click", function(){ openPreview(b.getAttribute("data-memo")); });
+      b.addEventListener("click", function(){
+        /* 並び替え中はタイトルをタップしてもメモを開かない
+           （並び替えだけに集中できるようにするため） */
+        if (folderReorderMode) return;
+        openPreview(b.getAttribute("data-memo"));
+      });
     });
     var visibleIds = filtered.map(function(m){ return m.id; });
     byId("memoList").querySelectorAll("[data-move-up],[data-move-down]").forEach(function(b){
@@ -4869,7 +4953,7 @@ function buildStandaloneHTML(){
   for (var i = 0; i < stale.length; i++) stale[i].remove();
   var body = root.querySelector("body"); if (body) body.setAttribute("data-screen", "list");
   var drawer = root.querySelector("#drawer"); if (drawer) drawer.classList.remove("open");
-  ["drawerOverlay","standaloneSheetOverlay","exportSheetOverlay","pasteRestoreOverlay","shareImportOverlay","moveDialog","todoDetailOverlay","modalOverlay","fabMenu","previewOptionsMenu","editorOptionsMenu","previewScreen","editorScreen","foldersScreen","toast"].forEach(function(id){
+  ["drawerOverlay","standaloneSheetOverlay","exportSheetOverlay","pasteRestoreOverlay","shareImportOverlay","moveDialog","todoDetailOverlay","modalOverlay","fabMenu","previewOptionsMenu","editorOptionsMenu","headerOptionsMenu","previewScreen","editorScreen","foldersScreen","toast"].forEach(function(id){
     var el = root.querySelector("#" + id); if (el) el.setAttribute("hidden", "");
   });
   var listScreen = root.querySelector("#listScreen"); if (listScreen) listScreen.removeAttribute("hidden");
@@ -4877,10 +4961,21 @@ function buildStandaloneHTML(){
      一覧・プレビュー・フォルダ名など、今の画面に描かれている内容が
      ファイルに残ると、メモのデータまで一緒に渡ってしまうため。
      単独版は起動時に自分の保存領域から描き直すので、空でも問題ない */
-  ["memoList","previewTitle","previewContent","previewTodoList","previewMeta","todoEditorList","draftRecoveryList","draftRecoverySummary","folderSummary","folderList","headerList","integrityNotice","syncStatus","syncConfigStatus","shareImportSplitPreview","shareImportStatus","exportSheetStatus","pasteRestoreStatus","standaloneSheetStatus","modalMessage","editorCounterHeader","todoEditorNotice","previewSearchCount","replaceCount","selectedCount"].forEach(function(id){
+  ["memoList","previewTitle","previewContent","previewTodoList","previewMeta","todoEditorList","draftRecoveryList","draftRecoverySummary","folderSummary","folderList","headerList","integrityNotice","syncStatus","syncConfigStatus","shareImportSplitPreview","shareImportStatus","exportSheetStatus","pasteRestoreStatus","standaloneSheetStatus","modalMessage","editorCounterHeader","todoEditorNotice","previewSearchCount","replaceCount"].forEach(function(id){
     var el = root.querySelector("#" + id); if (el){ el.innerHTML = ""; el.textContent = ""; }
   });
   var draftPanel = root.querySelector("#draftRecoveryPanel"); if (draftPanel) draftPanel.setAttribute("hidden", "");
+  /* ヘッダーは書き出し時点の状態（選択中・並び替え中など）を引き継がず、
+     初期状態（≡＋「すべて」）に戻してから書き出す */
+  var headerTitleEl = root.querySelector("#headerTitle"); if (headerTitleEl) headerTitleEl.textContent = "すべて";
+  var folderBtnEl = root.querySelector("#folderButton"); if (folderBtnEl) folderBtnEl.removeAttribute("hidden");
+  ["headerClearSelectionButton","headerReorderLabel","headerReorderDoneButton","headerBulkArea","headerMenuButton"].forEach(function(id){
+    var el = root.querySelector("#" + id); if (el) el.setAttribute("hidden", "");
+  });
+  ["headerDeleteBtn","headerMoveBtn"].forEach(function(id){
+    var el = root.querySelector("#" + id); if (el) el.classList.remove("active");
+  });
+  var memoListEl2 = root.querySelector("#memoList"); if (memoListEl2) memoListEl2.classList.remove("is-reordering");
   var coldBar = root.querySelector("#coldResumeBar"); if (coldBar) coldBar.setAttribute("hidden", "");
   var coldText = root.querySelector("#coldResumeText"); if (coldText) coldText.textContent = "";
   var integrity = root.querySelector("#integrityNotice"); if (integrity) integrity.setAttribute("hidden", "");
@@ -5691,6 +5786,31 @@ function bindEvents(){
   });
   byId("coldResumeOpenButton").addEventListener("click", function(){ openColdResume(); });
   byId("coldResumeDismissButton").addEventListener("click", function(){ dismissColdResume(); });
+  /* ヘッダーの⋮メニュー（フォルダ表示のときだけ出る）：開閉は
+     プレビュー／編集の⋮と同じ仕組みを使う */
+  byId("headerMenuButton").addEventListener("click", function(e){
+    e.stopPropagation();
+    if (isOptionsMenuOpen()) requestCloseOptionsMenu();
+    else openOptionsMenu("headerOptionsMenu");
+  });
+  /* ⋮の中の「並び替え」：メニューを閉じてから並び替えモードに入る。
+     入るときは選択を解除してから、▲▼ だけが出る状態にする。
+     出るときはヘッダーの「完了」で通常表示に戻す */
+  byId("headerReorderStartButton").addEventListener("click", function(){
+    closeOptionsMenuAndThen(function(){
+      if (selectedMemoIds.size){ staleOverlayEntry(selectionState); selectionEntrySeq = 0; selectedMemoIds.clear(); }
+      folderReorderMode = true;
+      renderList();
+    });
+  });
+  byId("headerReorderDoneButton").addEventListener("click", function(){
+    folderReorderMode = false;
+    renderList();
+  });
+  /* 選択中の✕：以前のツールバーの「解除」と同じ役目（ヘッダー内で完結） */
+  byId("headerClearSelectionButton").addEventListener("click", function(){
+    selectedMemoIds.clear(); disarmSelectionSilently(); renderList();
+  });
   byId("previewBackButton").addEventListener("click", goBack);
   byId("editorBackButton").addEventListener("click", goBack);
   byId("foldersCloseButton").addEventListener("click", goBack);
@@ -5714,7 +5834,7 @@ function bindEvents(){
   });
   document.addEventListener("click", function(e){
     if (!isOptionsMenuOpen()) return;
-    var inside = e.target.closest && (e.target.closest("#previewOptionsMenu") || e.target.closest("#editorOptionsMenu"));
+    var inside = e.target.closest && (e.target.closest("#previewOptionsMenu") || e.target.closest("#editorOptionsMenu") || e.target.closest("#headerOptionsMenu") || e.target.closest("#headerMenuButton"));
     if (!inside) requestCloseOptionsMenu();
   });
   byId("previewInfoButton").addEventListener("click", function(){
@@ -5993,7 +6113,6 @@ function bindEvents(){
         .catch(function(e){ selectedMemoIds.clear(); disarmSelectionSilently(); return renderList().then(function(){ return infoModal(e.message || "選択したメモを削除できませんでした。一覧を更新しました。もう一度選択してください。"); }); });
     });
   });
-  byId("clearSelectionButton").addEventListener("click", function(){ selectedMemoIds.clear(); disarmSelectionSilently(); renderList(); });
   byId("addHeaderButton").addEventListener("click", function(){
     var name = byId("newHeaderInput").value.trim(); if (!name) return;
     headerRepo.create(name).then(function(){
