@@ -179,6 +179,18 @@
     font-size:14px;min-width:0;background:#fff;outline:none}
   .preview-search-count{font-size:12px;color:#666;white-space:nowrap}
   #previewSearchClear{font-size:14px;padding:0}
+  /* プレビューで長押し→「すべて選択」したとき、タイトルから下（本文エリア）だけが
+     選ばれるようにする。戻るボタンや「メモ詳細」などの画面の部品に加え、メモ内検索の
+     検索バーも選択対象から外す。input は編集可能な要素だと user-select の自動判定が
+     text 側に倒れて親の none をすり抜けるため、入力欄そのものにも明示的に none を付ける
+     （入力や文字の編集自体は今までどおりできる）。土台の一覧画面も、プレビュー表示中は
+     選択対象から外し、一覧側の検索バーも同じ理由で入力欄に直接 none を付ける */
+  #previewScreen{-webkit-user-select:none;user-select:none}
+  #previewSearchInput{-webkit-user-select:none;user-select:none}
+  body[data-screen="preview"] .app-header,
+  body[data-screen="preview"] .app-main,
+  body[data-screen="preview"] .sidebar{-webkit-user-select:none;user-select:none}
+  body[data-screen="preview"] #searchInput{-webkit-user-select:none;user-select:none}
   .drag-handle-container{width:100%;height:24px;display:flex;justify-content:center;align-items:center;
     cursor:pointer;background-color:#f8f9fa;border-bottom:1px solid #e0e0e0;touch-action:none;flex-shrink:0}
   .drag-handle{width:40px;height:5px;background-color:#ccc;border-radius:3px}
@@ -1156,7 +1168,7 @@
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261130-1210／起動:reload／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261204-1332／起動:reload／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
@@ -1239,7 +1251,7 @@
       <button id="previewInfoButton" class="options-item" type="button">詳細情報</button>
       <button id="deleteButton" class="options-item danger" type="button">削除</button>
     </div>
-    <div id="previewSearchArea">
+    <div id="previewSearchArea" class="search-open">
       <input id="previewSearchInput" type="search" placeholder="このメモ内を検索..." aria-label="このメモ内を検索">
       <span id="previewSearchCount" class="preview-search-count" aria-live="polite"></span>
       <button id="previewSearchClear" class="btn" type="button">クリア</button>
@@ -2687,7 +2699,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261130-1210";
+var BUILD_ID = "20261204-1332";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -2910,6 +2922,10 @@ function renderRoute(){
   /* 画面遷移でメニューが閉じたとき、積んだままの履歴があれば印を付けて
      あとで消費されたときに飲み込めるようにする */
   staleOverlayEntry(optionsMenuState);
+  /* プレビュー表示中は止めていた画面の高さ追従を、プレビューを離れたら
+     現在の見えている範囲に合わせておく（プレビュー側の凍結は
+     previewHeightFrozen 参照） */
+  if (state.screen !== "preview" && appHeightResync) appHeightResync();
   /* 再読み込み時に今の画面へ戻れるよう、遷移のたびに控えを更新する */
   saveResumeState();
 }
@@ -2971,6 +2987,8 @@ var replacePanelState = makeOverlayEntry();   /* 置換パネル */
 var replaceSessionState = makeOverlayEntry(); /* 置換の1件ずつ確認 */
 var selectionState = makeOverlayEntry();      /* 一覧の選択モード */
 var selectionEntrySeq = 0;                    /* 選択用履歴を積んだ順序 */
+/* プレビューのテキスト選択には専用の履歴を積まない（「プレビューの
+   テキスト選択と戻るの連携」の節参照） */
 /* 開くとき：利用者の操作の中で専用の履歴を1件積む */
 function pushOverlayEntry(st, name){
   if (st.entryPushed) return;
@@ -3191,6 +3209,264 @@ function clearSearchOnBackInApp(){
   disarmSearchSilently(ctx.key);
   return true;
 }
+/* ---------- プレビューのテキスト選択と「戻る」の連携 ----------
+   プレビューで本文を長押し選択したまま端末の戻るを押すと、選択が残った
+   まま一覧へ戻ってしまっていた。当初は、選択ができたら専用の履歴を
+   1件積み、戻る1回目はその履歴だけを使って選択を解除する方式にしたが、
+   選択の変化に反応して裏で履歴操作（pushState／back）や選択範囲の
+   書き換えを行うと、そのたびに端末側の選択UI（コピー等のバーや
+   ハンドル）が作り直され、選択し始めがチカチカと不安定になった
+   （2026-12-04 実機報告が3度続いた）。遅らせても根本は変わらなかった
+   ため、方式自体を変える：選択に関しては履歴を一切積まず、ページ側は
+   選択の変化に反応しない。「戻る1回目で選択だけを解除」は画面内の
+   「戻る」ボタン（goBack、履歴に触らない）だけで行い、端末の戻るは
+   通常どおり一覧へ戻す。当初は端末の戻るも popstate 側で受けて消費
+   した画面分の履歴を積み直していたが、popstate の中（＝利用者の操作
+   の外）で積んだ履歴は実機ブラウザが戻る操作で飛ばすため、履歴が
+   尽きてアプリが閉じてしまった（2026-12-04 実機報告）。あわせて、プレビューを
+   触っている間と選択中は画面の高さ追従を止める（initAppHeightSync が
+   previewHeightFrozen を見る）。選択が始まる前の指の接触中から止める
+   のは、選択が作られる直前の高さ変更で土台が伸縮し、選択位置がずれる
+   のを防ぐため。「すべて選択」で範囲の端がプレビューの外に出た場合
+   だけ、selectionchange の中と、その少し後の再確認で、端を内側に
+   寄せる（clampPreviewSelectionEndpoints）。 */
+function getPreviewTextSelection(){
+  if (state.screen !== "preview") return null;
+  var sel = null;
+  try { sel = window.getSelection ? window.getSelection() : null; } catch(e){}
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  var area = byId("previewArea"); if (!area) return null;
+  var node = sel.anchorNode;
+  if (!node || !area.contains(node)) return null;
+  return sel;
+}
+function clearPreviewTextSelection(){
+  try { var sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch(e){}
+}
+/* プレビュー本文に触れているテキスト選択があるか。「すべて選択」では
+   選択の起点（anchor）がエリアの外（文書の先頭）に出るため、anchor の
+   位置で判定する getPreviewTextSelection では拾えない。範囲がエリアと
+   交わっているかどうかで判定する、戻る側の判定専用の広い版 */
+function hasPreviewTextSelection(){
+  if (state.screen !== "preview") return false;
+  var sel = null;
+  try { sel = window.getSelection ? window.getSelection() : null; } catch(e){}
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return false;
+  var area = byId("previewArea"); if (!area) return false;
+  if (sel.anchorNode && area.contains(sel.anchorNode)) return true;
+  if (sel.focusNode && area.contains(sel.focusNode)) return true;
+  try {
+    var range = sel.getRangeAt(0);
+    if (range && typeof range.intersectsNode === "function") return range.intersectsNode(area);
+  } catch(e){}
+  return false;
+}
+/* 端末の「すべて選択」は文書全体を選択するため、範囲の端がプレビュー
+   エリアの外（土台の一覧やヘッダーなど、文書の先頭・末尾側）に出てしまい、
+   開始ハンドルがタイトルよりずっと上（画面の端）に描かれてしまう
+   （2026-12-04 実機報告・スクリーンショット）。selectionchange の中で
+   即座に、外に出た端だけをエリアの内側に寄せ直し、ハンドルがタイトル
+   の所で止まるようにする。
+   寄せ直しは、選択が届いたその場（selectionchange の中）で行い、
+   あわせて少し遅れたタイミングでも数回再確認する（端末側の範囲確定が
+   イベントより後にずれ込む場合への対策。schedulePreviewSelectionClampChecks
+   参照）。どのタイミングでも、端がエリアの中にある通常の部分選択や
+   ハンドルのドラッグには触らない（端がエリア内にある限り何もしない
+   ので、ドラッグの邪魔にもならない）。
+   寄せ直しが実機で効かなかった原因は2つあった（2026-12-04 追加報告）：
+   (1) 「外に出たか」の判定をプレビュー画面（#previewScreen）基準で
+   行っていたため、端末が起点を画面の中の要素（画面自体やヘッダー等、
+   エリアの外）に置いた場合に「画面の中」と判定され、寄せ直し自体が
+   走らなかった。(2) 寄せ先が selectNodeContents の端＝エリア要素の
+   先頭・末尾（要素単位の位置）で、タイトルの1文字目ではなかった。
+   そのため判定も寄せ先も、エリア内の実際のテキスト位置（最初の
+   テキストの先頭〜最後のテキストの末尾）を基準に作り直した。端を
+   テキストノード＋オフセットで指定すれば、ハンドルはタイトルの
+   1文字目の真ん前で止まる。
+   それでも実機では直らなかったため（2026-12-04 追加報告）、適用方法
+   も変えた：端末側は「すべて選択」で作った選択そのものを保持し続け、
+   setBaseAndExtent による端点の付け替えを受け付けないことがある。
+   そこで、寄せた位置で新しい Range を作り、選択ごと置き換える
+   （removeAllRanges ＋ addRange）方式にした */
+function clampPreviewSelectionEndpoints(){
+  if (state.screen !== "preview") return;
+  var area = byId("previewArea"); if (!area) return;
+  var sel = null;
+  try { sel = window.getSelection ? window.getSelection() : null; } catch(e){}
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+  var aNode = sel.anchorNode, fNode = sel.focusNode;
+  if (!aNode || !fNode) return;
+  /* エリア内で実際に選択できるテキストの最初と最後の位置を求める。
+     マークアップ由来の空白だけのテキスト（要素間の改行・字下げ）や、
+     非表示の要素（更新日時の隠し要素、ToDoが無いときの隠しセクション）
+     の中のテキストは飛ばす */
+  function isUsableTextNode(node){
+    if (!node.nodeValue || !/\S/.test(node.nodeValue)) return false;
+    var el = node.parentElement;
+    while (el && el !== area){
+      if (el.hidden) return false;
+      try { if (window.getComputedStyle && window.getComputedStyle(el).display === "none") return false; } catch(e){}
+      el = el.parentElement;
+    }
+    return true;
+  }
+  var firstText = null, lastText = null;
+  try {
+    var walker = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+    var tn;
+    while ((tn = walker.nextNode())){
+      if (!isUsableTextNode(tn)) continue;
+      if (!firstText) firstText = tn;
+      lastText = tn;
+    }
+  } catch(e){}
+  if (!firstText || !lastText) return;
+  var firstPt = { node: firstText, offset: 0 };
+  var lastPt = { node: lastText, offset: lastText.nodeValue.length };
+  var firstRange = document.createRange();
+  firstRange.setStart(firstPt.node, firstPt.offset); firstRange.collapse(true);
+  var lastRange = document.createRange();
+  lastRange.setStart(lastPt.node, lastPt.offset); lastRange.collapse(true);
+  /* 端の位置がテキスト範囲より前か・内側か・後ろかを返す（-1/0/1）。
+     エリアの外の要素が起点になっていても、文書順との比較で判定する */
+  function pointState(node, offset){
+    if (area.contains(node)){
+      var pt = document.createRange();
+      try { pt.setStart(node, offset); } catch(e){ return 0; }
+      pt.collapse(true);
+      if (pt.compareBoundaryPoints(Range.START_TO_START, firstRange) < 0) return -1;
+      if (pt.compareBoundaryPoints(Range.START_TO_START, lastRange) > 0) return 1;
+      return 0;
+    }
+    if (node.nodeType === 1 && typeof node.contains === "function" && node.contains(area)){
+      /* body や画面要素など、エリアを含む要素が起点：エリアを含む子要素
+         より前を指していれば「前」、後を指していれば「後ろ」 */
+      var child = area;
+      while (child.parentNode && child.parentNode !== node) child = child.parentNode;
+      var idx = 0;
+      if (child.parentNode === node){
+        idx = Array.prototype.indexOf.call(node.childNodes, child);
+        if (offset <= idx) return -1;
+        if (offset > idx) return 1;
+        return 0;
+      }
+    }
+    try {
+      var rel = node.compareDocumentPosition ? node.compareDocumentPosition(area) : 0;
+      if (rel & 4) return -1; /* area がこのノードより後ろ＝端は前側 */
+      if (rel & 2) return 1;  /* area がこのノードより前＝端は後ろ側 */
+    } catch(e){}
+    return 0;
+  }
+  function clampedPoint(node, offset){
+    var st = pointState(node, offset);
+    if (st < 0) return firstPt;
+    if (st > 0) return lastPt;
+    return { node: node, offset: offset };
+  }
+  var a = clampedPoint(aNode, sel.anchorOffset);
+  var f = clampedPoint(fNode, sel.focusOffset);
+  if (a.node === aNode && a.offset === sel.anchorOffset && f.node === fNode && f.offset === sel.focusOffset) return;
+  /* 寄せ直しの適用は、setBaseAndExtent で今の選択の端点だけを動かす
+     方式では実機（Androidの選択UI）で反映されなかった（2026-12-04
+     実機報告が続いた）。端末側は「すべて選択」で作った選択そのものを
+     保持し続け、端点の付け替えを受け付けないことがあるため、内側に
+     寄せた新しい Range を作って選択ごと置き換える（removeAllRanges
+     ＋ addRange）。置き換えた選択は端末側にも新しい選択として渡り、
+     ハンドルがタイトルの1文字目の前・最後の文字の後ろに描かれる */
+  try {
+    var nr = document.createRange();
+    var aPt = document.createRange(); aPt.setStart(a.node, a.offset); aPt.collapse(true);
+    var fPt = document.createRange(); fPt.setStart(f.node, f.offset); fPt.collapse(true);
+    if (aPt.compareBoundaryPoints(Range.START_TO_START, fPt) <= 0){ nr.setStart(a.node, a.offset); nr.setEnd(f.node, f.offset); }
+    else { nr.setStart(f.node, f.offset); nr.setEnd(a.node, a.offset); }
+    if (nr.collapsed) return;
+    sel.removeAllRanges();
+    sel.addRange(nr);
+  } catch(e){}
+}
+/* プレビューを触っている間と選択中は、画面の高さ追従を止めるための印。
+   以前は「選択がある間」だけ止めていたが、長押しで選択が作られる直前
+   （まだ選択が無い瞬間）に端末のUIの出入りで見えている範囲の高さが
+   変わると、止める判定をすり抜けて土台が伸縮し、できかけの選択が
+   ずれて不安定になった。そのため、指が触れた時点から凍結し、指が
+   離れても少しの間（選択UIが現れるまでの猶予）は凍結を続ける。
+   凍結の解除後にずれた高さは、schedulePreviewHeightResync が
+   落ち着いてから1回だけ合わせ直す */
+var previewTouchActive = false;  /* プレビュー画面に指が触れている間 true */
+var previewUiFreezeUntil = 0;    /* この時刻までは高さ追従を止める（指離れ後の猶予） */
+function previewHeightFrozen(){
+  if (previewTouchActive) return true;
+  if (previewUiFreezeUntil && Date.now() < previewUiFreezeUntil) return true;
+  var sel = null;
+  try { sel = window.getSelection ? window.getSelection() : null; } catch(e){}
+  return !!(sel && !sel.isCollapsed);
+}
+function isInPreviewScreen(node){
+  var el = node && node.nodeType === 1 ? node : (node ? node.parentElement : null);
+  if (!el || !el.closest) return false;
+  return !!el.closest("#previewScreen");
+}
+document.addEventListener("pointerdown", function(e){
+  if (state.screen !== "preview") return;
+  if (!isInPreviewScreen(e.target)) return;
+  previewTouchActive = true;
+}, true);
+function previewPointerReleased(){
+  if (!previewTouchActive) return;
+  previewTouchActive = false;
+  previewUiFreezeUntil = Date.now() + 700;
+  schedulePreviewHeightResync();
+}
+document.addEventListener("pointerup", previewPointerReleased, true);
+document.addEventListener("pointercancel", previewPointerReleased, true);
+var previewHeightResyncTimer = 0;
+function schedulePreviewHeightResync(){
+  if (previewHeightResyncTimer) clearTimeout(previewHeightResyncTimer);
+  previewHeightResyncTimer = setTimeout(function(){
+    previewHeightResyncTimer = 0;
+    if (state.screen !== "preview" || previewTouchActive) return;
+    var sel = null;
+    try { sel = window.getSelection ? window.getSelection() : null; } catch(e){}
+    if (sel && !sel.isCollapsed) return; /* 選択中は凍結を続け、消えたときの selectionchange で再予約される */
+    if (appHeightResync) appHeightResync();
+  }, 700);
+}
+/* 端末の「すべて選択」は、選択範囲の確定が selectionchange の発火より
+   後にずれ込むことがあり、その場合はイベントの中で即座に寄せ直しても
+   空振りし、確定した最終範囲（文書全体）に対しては二度と寄せ直しが
+   走らず、開始ハンドルがタイトルの上に残り続けた（2026-12-04 実機報告）。
+   判定と寄せ先をテキスト位置基準に直しても残ったのはこのためとみて、
+   選択の変化のたびに、少し遅れたタイミングでもう数回だけ同じ寄せ直し
+   を再確認する層を足す。再確認は「端がエリアの外にあるときだけ」動く
+   ので、通常の部分選択やハンドルのドラッグには触らない。寄せ直しで
+   選択が変われば selectionchange が再発火して再確認も張り直されるが、
+   端が内側に入れば以降の再確認はすべて空振りで終わるため、繰り返しに
+   はならない */
+var previewClampCheckTimers = [];
+function schedulePreviewSelectionClampChecks(){
+  previewClampCheckTimers.forEach(function(id){ clearTimeout(id); });
+  previewClampCheckTimers = [];
+  [80, 250, 600, 1200].forEach(function(ms){
+    previewClampCheckTimers.push(setTimeout(function(){
+      if (state.screen === "preview") clampPreviewSelectionEndpoints();
+    }, ms));
+  });
+  if (window.requestAnimationFrame){
+    requestAnimationFrame(function(){
+      if (state.screen === "preview") clampPreviewSelectionEndpoints();
+    });
+  }
+}
+/* 選択の変化に対してページ側が行うのは、「すべて選択」で端が画面の外に
+   出たときの寄せ直し（即時＋遅れての再確認）と、高さ再同期の予約だけ。
+   履歴は一切触らない（理由はこの節の冒頭のコメント参照） */
+document.addEventListener("selectionchange", function(){
+  if (state.screen !== "preview") return;
+  clampPreviewSelectionEndpoints();
+  schedulePreviewSelectionClampChecks();
+  schedulePreviewHeightResync();
+});
 /* ---------- フォルダ表示と履歴の連携 ----------
    フォルダ表示は画面遷移ではなく一覧の絞り込みのため、以前は履歴が
    積まれておらず、フォルダ内で端末の戻るを押すと一覧（ルート）の
@@ -3362,6 +3638,10 @@ function popInApp(){
   var prev = state.history.pop();
   restoreCtx(prev);
   state.screen = prev ? prev.screen : "list";
+  /* プレビューを離れるときは、残っていたテキスト選択を消しておく
+     （隠れたプレビュー側に選択が残り続けると、次にプレビューを
+     開いたときや選択まわりの判定に古い選択が混ざるため） */
+  if (state.screen !== "preview") clearPreviewTextSelection();
   renderRoute();
   window.scrollTo(0,0);
   return state.screen;
@@ -3509,6 +3789,13 @@ function performBack(){
 function goBack(){
   /* 検索窓に文字があれば、戻る1回目は画面遷移ではなく文字の消去にする */
   if (clearSearchOnBackInApp()) return;
+  /* プレビューでテキスト選択があれば、戻る1回目は選択の解除だけにする。
+     選択用の履歴は積んでいないので、履歴には触らず選択を消すだけ */
+  if (state.screen === "preview" && hasPreviewTextSelection()){
+    clearPreviewTextSelection();
+    schedulePreviewHeightResync();
+    return;
+  }
   if (state.screen === "editor"){ requestEditorClose(); return; }
   performBack();
 }
@@ -3738,6 +4025,13 @@ window.addEventListener("popstate", function(){
     handleFolderPop();
     return;
   }
+  /* プレビューでテキスト選択がある場合でも、端末の戻るは通常どおり
+     一覧へ戻す。以前は「戻る1回目で選択だけ解除」を popstate の中で
+     受け、消費した画面分の履歴をその場で積み直していたが、popstate の
+     中（＝利用者の操作の外）で積んだ履歴は実機ブラウザが戻る操作で
+     飛ばすため、履歴が尽きてアプリが閉じてしまった（2026-12-04 実機
+     報告）。選択の解除は画面内の「戻る」ボタン側（goBack）だけで行い、
+     端末の戻るでプレビューを離れるときは popInApp が選択を消す */
   /* 検索用の履歴が消費された場合：対象が今の画面の検索窓なら、文字だけを
      消して画面に留まる。画面側の履歴はその下に残っているので、次の戻るで
      通常どおり前の画面に戻れる。画面遷移などで検索用の履歴が下に埋まって
@@ -3783,7 +4077,7 @@ window.addEventListener("popstate", function(){
   if (anchorBackArmed){ handleAnchorBack(); return; }
   if (state.screen === "editor"){ handleEditorPop(); return; }
   if (state.history.length){ handlePop(); }
-  else { state.screen = "list"; renderRoute(); settleAfterPop(); }
+  else { clearPreviewTextSelection(); state.screen = "list"; renderRoute(); settleAfterPop(); }
 });
 
 /* ---------- 一覧 ---------- */
@@ -6524,19 +6818,36 @@ function bindEvents(){
    そこで「実際に見えている範囲」の高さ（visualViewport）を CSS変数
    --app-height に反映し、body と全画面レイヤーの高さに使う。キーボードを
    閉じれば高さは元の大きさに戻る。 */
+var appHeightResync = null; /* 高さ追従の再同期（initAppHeightSync が設定する） */
 function initAppHeightSync(){
   var vv = window.visualViewport; if (!vv) return;
   var rafId = 0;
   function apply(){
     rafId = 0;
     if (vv.scale && Math.abs(vv.scale - 1) > 0.01) return; /* 拡大表示中はレイアウトを変えない */
+    /* プレビューを触っている間とテキスト選択中は高さを変えない。端末の
+       選択UI（上部に出るバー等）の出入りで「見えている範囲」の高さが
+       変わることがあり、それに合わせて全画面レイヤーを伸縮させると
+       選択位置がずれて、選択し始めの表示がチカチカと不安定になった
+       （2026-12-04 実機報告）。以前は「選択がある間」だけ止めていたが、
+       選択が作られる直前（指は触れているが選択はまだ無い瞬間）の変更が
+       すり抜けたため、previewHeightFrozen（プレビューのテキスト選択の
+       節）で指の接触中から止める。凍結が解けたあとの合わせ直しは、
+       選択側の schedulePreviewHeightResync と、プレビューを離れるときの
+       renderRoute からの呼び出しで行う */
+    if (state.screen === "preview" && previewHeightFrozen()) return;
     var h = Math.round(vv.height);
     if (h > 0) document.documentElement.style.setProperty("--app-height", h + "px");
   }
   function schedule(){ if (!rafId) rafId = requestAnimationFrame(apply); }
+  appHeightResync = schedule;
   vv.addEventListener("resize", schedule);
   vv.addEventListener("scroll", schedule);
-  window.addEventListener("orientationchange", schedule);
+  window.addEventListener("orientationchange", function(){
+    /* 画面の向きが変わったら高さの凍結は解いて、合わせ直す */
+    previewTouchActive = false; previewUiFreezeUntil = 0;
+    schedule();
+  });
   apply();
 }
 
