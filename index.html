@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" style="--safe-area-inset-top: 0.0px; --safe-area-inset-bottom: 24.0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px; --app-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-top: 0.0px; --twsa-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-left: 0px; --twsa-safe-area-inset-right: 0px; --header-height: 0px; --bottom-padding: 24px;"><head><style>:root{--header-height:0px;--bottom-padding:24px}body{padding-top:var(--header-height,0)}</style><script>!function(){var r=document.getElementById('root');if(!r)return;new MutationObserver(function(m,o){if(r.children.length>0){document.body.style.paddingTop='0';o.disconnect()}}).observe(r,{childList:true})}()</script><style>html img,html video,html canvas{height:revert-layer}</style>
+<html lang="ja" style="--safe-area-inset-top: 0.0px; --safe-area-inset-bottom: 24.0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px; --app-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-top: 0.0px; --twsa-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-left: 0px; --twsa-safe-area-inset-right: 0px; --header-height: 0px; --bottom-padding: 24px;"><head><style>:root{--header-height:0px;--bottom-padding:24px}body{padding-top:var(--header-height,0)}</style><script>!function(){var r=document.getElementById('root');if(!r)return;new MutationObserver(function(m,o){if(r.children.length>0){document.body.style.paddingTop='0';o.disconnect()}}).observe(r,{childList:true})}()</script><style>html img,html video,html canvas{height:revert-layer}@layer base{:where(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],a[href],summary,select,input:is([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=submit],[type=button],[type=reset])){cursor:pointer}:where(:disabled,[aria-disabled=true]){cursor:not-allowed}@media (hover:hover){:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:hover:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent))}}:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:active:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 16%,transparent),color-mix(in srgb,currentColor 16%,transparent))}:where(:focus-visible){outline:2px solid var(--space-accent,var(--accent,Highlight));outline-offset:2px}:where(body){overflow-wrap:break-word}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
@@ -56,6 +56,17 @@
   .bulk-btn.active{color:#fff;cursor:pointer}
   #headerDeleteBtn.active{background:var(--danger);border-color:var(--danger)}
   #headerMoveBtn.active{background:var(--accent);border-color:var(--accent)}
+  /* 「固定」は1件だけ選んだフォルダ内でのみ押せる。押せる状態は白地に紺文字で
+     削除（赤）・移動（青）と見分け、すでに固定中のメモを選んだときは
+     aria-pressed と下線で「もう一度押すと解除」を示す */
+  #headerPinBtn.active{background:#fff;border-color:#fff;color:var(--sidebar-bg)}
+  #headerPinBtn.is-pinned{text-decoration:underline;text-underline-offset:3px}
+  /* 固定マーク：絵文字の📌ではなく、線だけの小さいピン印をタイトルの頭に付ける */
+  .pin-mark{display:inline-flex;align-items:center;color:var(--sidebar-bg);margin-right:5px;vertical-align:-2px;flex-shrink:0}
+  .pin-mark svg{width:13px;height:13px;display:block}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  /* 並び替え中、固定メモの行は▲▼の代わりに同じ幅の空きを置いて右端を揃える */
+  .memo-move-btns-spacer{width:64px;margin-left:8px;flex-shrink:0}
 
   /* ===== 一覧 ===== */
   .app-main{flex:1;overflow-y:auto;padding:6px;width:100%;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0}
@@ -539,6 +550,7 @@
   window.__hatchSpacesShareInstalled = true;
   var originalShare = navigator.share ? navigator.share.bind(navigator) : null;
   var originalCanShare = navigator.canShare ? navigator.canShare.bind(navigator) : null;
+  var chatPromptLinkPrefix = 'https://muse.ai/chat?prompt=';
   var pending = null;
   function finish(request, error) {
     if (pending !== request) return;
@@ -553,6 +565,9 @@
     if (!pending || result.id !== pending.id) return;
     finish(pending, result.error ? new DOMException('Unable to share file', result.error) : null);
   };
+  function storyLink(value) {
+    return value.indexOf(chatPromptLinkPrefix) === 0 ? value : null;
+  }
   function shareableFile(data) {
     var files = data && data.files;
     var file = files && files.length === 1 ? files[0] : null;
@@ -591,12 +606,15 @@
         try {
           startTimeout();
           var token = typeof __fbAndroidBridgeAuthToken !== 'undefined' ? __fbAndroidBridgeAuthToken : '';
-          var error = window._fwaSpacesShare.share(token, request.id, JSON.stringify({
+          var message = {
             type: file.type,
             name: String(file.name || '').slice(0, 256),
             title: String(data.title || document.title || '').slice(0, 256),
             data: String(reader.result || '')
-          }));
+          };
+          var link = data.url ? storyLink(String(data.url)) : null;
+          if (link) message.url = link;
+          var error = window._fwaSpacesShare.share(token, request.id, JSON.stringify(message));
           if (error) finish(request, new DOMException('Unable to share file', error));
         } catch (error) { finish(request, error); }
       };
@@ -766,12 +784,12 @@
 
     var __FWA_BLOB_CHUNK_BYTES = 1048576;
 
-    function __fwaStreamBlobToNative(blob, suggestedName) {
+    function __fwaStreamBlobToNative(blob, suggestedName, save) {
       var bridgeToken = typeof __fbAndroidBridgeAuthToken !== "undefined" ? __fbAndroidBridgeAuthToken : "";
       var mime = (blob && blob.type) ? blob.type : "";
       var total = blob.size;
       var transferId = _fwaSpacesBlobViewer.beginBlob(
-        bridgeToken, mime, suggestedName || "", total);
+        bridgeToken, mime, suggestedName || "", total, !!save);
       if (!transferId) return Promise.resolve();
       var offset = 0;
       function pump() {
@@ -794,15 +812,21 @@
       });
     }
 
-    function __fwaResolveAndViewNatively(url, suggestedName) {
+    function __fwaResolveAndViewNatively(url, suggestedName, save) {
       try {
         if (!__fwaBlobViewerAvailable()) return false;
+        if (save && !suggestedName && !__fwaIsDocumentLocalUrl(url)) {
+          try {
+            suggestedName = decodeURIComponent(
+              new URL(String(url), window.location.href).pathname.split("/").pop() || "");
+          } catch (e) {}
+        }
         fetch(url)
           .then(function(r) {
             if (!r.ok) throw new TypeError("HTTP " + r.status);
             return r.blob();
           })
-          .then(function(blob) { return __fwaStreamBlobToNative(blob, suggestedName); })
+          .then(function(blob) { return __fwaStreamBlobToNative(blob, suggestedName, save); })
           .catch(function(e) {
             console.error("Space blob viewer could not load a link: " + (e && e.message));
           });
@@ -1059,8 +1083,8 @@
           event.preventDefault();
           event.stopPropagation();
           var dl = (typeof anchor.getAttribute === "function") ?
-            (anchor.getAttribute("download") || "") : "";
-          __fwaResolveAndViewNatively(href, dl);
+            anchor.getAttribute("download") : null;
+          __fwaResolveAndViewNatively(href, dl || "", dl !== null);
           return;
         }
         anchor.href = rewriteSpacesUrl(anchor.href);
@@ -1078,7 +1102,7 @@
           !((dl !== null || anchor.target === "_blank") && __fwaShouldViewNatively(href))) {
         return false;
       }
-      return __fwaResolveAndViewNatively(href, dl || "");
+      return __fwaResolveAndViewNatively(href, dl || "", dl !== null);
     }
 
     if (typeof HTMLAnchorElement !== "undefined" && HTMLAnchorElement.prototype) {
@@ -1114,7 +1138,7 @@
         try {
           if (typeof url === "string" && __fwaBlobViewerAvailable() &&
               __fwaShouldViewNatively(url)) {
-            __fwaResolveAndViewNatively(url, "");
+            __fwaResolveAndViewNatively(url, "", false);
             return { closed: false, close: function(){}, focus: function(){},
               blur: function(){}, postMessage: function(){} };
           }
@@ -1168,7 +1192,7 @@
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261204-1332／起動:reload／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261212-1157／起動:reload／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
@@ -1183,8 +1207,9 @@
     <button id="headerReorderHelpButton" class="header-help-btn" type="button" aria-label="並び替えのしかた" hidden="">？</button>
     <button id="headerReorderDoneButton" class="header-done-btn" type="button" hidden="">完了</button>
     <div class="bulk-action-area" id="headerBulkArea" hidden="">
-      <button id="headerDeleteBtn" class="bulk-btn" type="button">削除</button>
-      <button id="headerMoveBtn" class="bulk-btn" type="button">移動</button>
+      <button id="headerPinBtn" class="bulk-btn" type="button" aria-pressed="false" title="1件だけ選んだときに、そのメモをフォルダの一番上に固定できます" hidden="">固定</button>
+      <button id="headerDeleteBtn" class="bulk-btn" type="button" aria-pressed="false">削除</button>
+      <button id="headerMoveBtn" class="bulk-btn" type="button" aria-pressed="false">移動</button>
     </div>
     <button id="headerMenuButton" class="btn options-btn header-menu-btn" type="button" aria-label="フォルダの操作メニュー" hidden="">⋮</button>
   </div>
@@ -1251,7 +1276,7 @@
       <button id="previewInfoButton" class="options-item" type="button">詳細情報</button>
       <button id="deleteButton" class="options-item danger" type="button">削除</button>
     </div>
-    <div id="previewSearchArea" class="search-open">
+    <div id="previewSearchArea">
       <input id="previewSearchInput" type="search" placeholder="このメモ内を検索..." aria-label="このメモ内を検索">
       <span id="previewSearchCount" class="preview-search-count" aria-live="polite"></span>
       <button id="previewSearchClear" class="btn" type="button">クリア</button>
@@ -1307,7 +1332,7 @@
     <div id="editorCounterHeader" class="editor-counter-header"></div>
     <div class="edit-area">
       <textarea id="contentInput" class="editor-body" placeholder="ここにメモを入力..." aria-label="本文"></textarea>
-      <div id="todoEditContainer" class="todo-edit-container">
+      <div id="todoEditContainer" class="todo-edit-container" style="display: none;">
         <div id="todoEditorList" class="todo-editor-list"></div>
         <p id="todoEditorNotice" class="todo-notice" role="status" aria-live="polite" hidden=""></p>
         <div class="todo-add-row">
@@ -1316,7 +1341,7 @@
         </div>
       </div>
     </div>
-    <p id="saveStatus" hidden="" aria-live="polite"></p>
+    <p id="saveStatus" hidden="" aria-live="polite">編集中の内容を一時保存しました。「保存」でメモとして確定します。</p>
   </section>
 
   <!-- フォルダ管理（v11.4の全画面モーダル：構成の編集＋タブ） -->
@@ -1508,7 +1533,7 @@
     <div id="modalButtons" class="modal-buttons"></div>
   </div>
 </div>
-<div id="toast" class="toast" hidden=""></div>
+<div id="toast" class="toast" hidden="">固定を解除しました</div>
 
 <!-- 単独版専用ランタイムのひな形。type="text/plain" のため、この画面（Muse版）では
      実行されない。単独版HTMLを作成するときにだけ、通常の script として単独版へ
@@ -2057,6 +2082,31 @@ function memoEffectiveOrder(m){
   var u = m ? Date.parse(m.updatedAt) : NaN;
   return isFinite(u) ? u : 0;
 }
+/* ---------- 先頭固定（ピン留め） ----------
+   フォルダごとに1つだけ、そのフォルダの一覧で常に一番上に置く。
+   トップ（すべて）の順番・表示には影響しない。状態はメモ自体に
+   pinned / pinnedAt として持たせるため、バックアップ・同期にも
+   そのまま含まれる。別のメモを固定したら前の固定は自動で外れ、
+   固定中のメモでもう一度「固定」を押すと解除する。メモを別の
+   フォルダへ移動したら固定は外れる（移動先で勝手に固定しない）。
+   同期の競合などで同じフォルダに固定が複数残った場合は、pinnedAt が
+   新しいものを有効な固定として扱い、表示上は常に1つだけを先頭にする。 */
+function isPinnedMemo(m){ return !!(m && m.pinned && m.folderId && !m.deletedAt); }
+function clearPinFields(m){ m.pinned = false; m.pinnedAt = null; }
+function effectivePinnedId(memos, folderId){
+  if (!folderId) return null;
+  var best = null;
+  (memos || []).forEach(function(m){
+    if (!isPinnedMemo(m) || m.folderId !== folderId) return;
+    if (!best){ best = m; return; }
+    var pa = Date.parse(m.pinnedAt) || 0, pb = Date.parse(best.pinnedAt) || 0;
+    if (pa !== pb){ if (pa > pb) best = m; return; }
+    var ua = Date.parse(m.updatedAt) || 0, ub = Date.parse(best.updatedAt) || 0;
+    if (ua !== ub){ if (ua > ub) best = m; return; }
+    if (String(m.id) > String(best.id)) best = m;
+  });
+  return best ? best.id : null;
+}
 
 /* ---------- リポジトリ ---------- */
 var memoRepo = {
@@ -2084,6 +2134,11 @@ var memoRepo = {
         sortOrder: (input && input.sortOrder != null) ? input.sortOrder
           : (previous ? (previous.sortOrder != null ? previous.sortOrder : memoEffectiveOrder(previous)) : Date.now()),
         todoItems: input.todoItems || (previous && previous.todoItems) || [],
+        /* 固定は同じフォルダのまま編集したときだけ引き継ぐ。フォルダが
+           変わったら（編集画面でのフォルダ変更）固定は外れる */
+        pinned: !!(previous && isPinnedMemo(previous) && (input.folderId || null) === (previous.folderId || null)),
+        pinnedAt: (previous && isPinnedMemo(previous) && (input.folderId || null) === (previous.folderId || null))
+          ? (previous.pinnedAt || null) : null,
         deletedAt: null, revision: (previous ? (previous.revision||0) : 0) + 1 };
       return commitMemoChange(memo, revToCheck).then(function(){ return memo; });
     });
@@ -2094,6 +2149,7 @@ var memoRepo = {
       if (!memo) return;
       var rev = memo.revision || 0;
       memo.deletedAt = nowISO(); memo.updatedAt = memo.deletedAt; memo.revision = rev + 1;
+      clearPinFields(memo);
       var stamp = memo.deletedAt, map = {}; map[memoId] = stamp;
       return commitMemoChange(memo, rev).then(function(){ return addSyncTombstones("memo", map); });
     });
@@ -2107,6 +2163,7 @@ var memoRepo = {
       copy.title = source.title ? source.title + " (コピー)" : "コピー";
       copy.createdAt = nowISO(); copy.updatedAt = copy.createdAt; copy.revision = 1; copy.deletedAt = null;
       copy.sortOrder = Date.now();
+      clearPinFields(copy); /* 複製は固定を引き継がない（フォルダに固定は1つだけのため） */
       return openDatabase().then(function(db){
         return new Promise(function(resolve, reject){
           var tx = db.transaction(["memos","outbox"], "readwrite");
@@ -2124,6 +2181,51 @@ var memoRepo = {
           tx.onerror = function(){ reject(failure || tx.error || new Error("メモの複製に失敗しました。")); };
           tx.onabort = function(){ reject(failure || tx.error || new Error("メモの複製が中止されました。")); };
         });
+      });
+    });
+  },
+  /* 先頭固定の付け外し。対象が今の固定なら解除し、そうでなければ対象を
+     固定して同じフォルダの他の固定をすべて外す（フォルダに1つだけ）。
+     変更したメモは updatedAt も進める。同期のマージが updatedAt で
+     新旧を決めるため、進めないと他の端末の古い状態に負けてしまう。
+     sortOrder は動かさないので、解除すれば元の位置に戻る。 */
+  togglePin: function(memoId, folderId, expectedRevision){
+    return openDatabase().then(function(db){
+      return new Promise(function(resolve, reject){
+        var tx = db.transaction(["memos","outbox"], "readwrite");
+        var store = tx.objectStore("memos"), outbox = tx.objectStore("outbox");
+        var failure = null, result = null;
+        function abortWith(e){ if (failure) return; failure = e; try{ tx.abort(); }catch(_){} }
+        var req = store.getAll();
+        req.onsuccess = function(){
+          try {
+            var all = req.result || [];
+            var target = null;
+            all.forEach(function(m){ if (m.id === memoId) target = m; });
+            if (!target || target.deletedAt) throw new Error("選択したメモが削除済みか、見つかりません。一覧を更新して選び直してください。");
+            if (!folderId || target.folderId !== folderId) throw new Error("固定はフォルダを開いた画面で、そのフォルダのメモにだけできます。一覧を更新して選び直してください。");
+            if (expectedRevision != null && (target.revision||0) !== expectedRevision)
+              throw new Error("選択後に別の画面またはタブでメモが更新されています。一覧を更新して選び直してください。");
+            var currentPinnedId = effectivePinnedId(all, folderId);
+            var stamp = nowISO();
+            var pinning = currentPinnedId !== memoId;
+            all.forEach(function(m){
+              if (m.folderId !== folderId || m.deletedAt) return;
+              if (m.id === memoId){
+                if (pinning){ m.pinned = true; m.pinnedAt = stamp; } else clearPinFields(m);
+              } else if (m.pinned){
+                clearPinFields(m);
+              } else return;
+              m.updatedAt = stamp; m.revision = (m.revision||0) + 1;
+              store.put(m); enqueueLatestEntityState(outbox, "memo", m, stamp);
+            });
+            result = { pinned: pinning };
+          } catch(e){ abortWith(e); }
+        };
+        req.onerror = function(){ abortWith(req.error || new Error("メモを確認できませんでした。")); };
+        tx.oncomplete = function(){ dataChanged(); resolve(result); };
+        tx.onerror = function(){ reject(failure || tx.error || new Error("固定を変更できませんでした。")); };
+        tx.onabort = function(){ reject(failure || tx.error || new Error("固定の変更が中止されました。")); };
       });
     });
   },
@@ -2352,7 +2454,7 @@ var folderRepo = {
                   };
                   stReqF.onerror = function(){};
                 } catch(e){}
-                current.forEach(function(m){ m.folderId = null; m.updatedAt = stamp; m.revision = (m.revision||0)+1; memos.put(m); enqueueLatestEntityState(outbox, "memo", m, stamp); });
+                current.forEach(function(m){ m.folderId = null; clearPinFields(m); m.updatedAt = stamp; m.revision = (m.revision||0)+1; memos.put(m); enqueueLatestEntityState(outbox, "memo", m, stamp); });
               } catch(e){ abortWith(e); }
             };
             allReq.onerror = function(){ abortWith(allReq.error || new Error("フォルダ内のメモを確認できませんでした。")); };
@@ -2699,7 +2801,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261204-1332";
+var BUILD_ID = "20261212-1157";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -4127,11 +4229,31 @@ function renderFolderChips(folders, headers){
     });
   });
 }
-function renderBulkToolbar(folders){
+function renderBulkToolbar(folders, memos){
   var selecting = selectedMemoIds.size > 0;
   var hd = byId("headerDeleteBtn"), hm = byId("headerMoveBtn");
   if (hd) hd.classList.toggle("active", selecting);
   if (hm) hm.classList.toggle("active", selecting);
+  /* 「固定」はフォルダ内でのみ出す（トップには置かない）。押せるのは
+     1件だけ選んだときで、複数選択中は薄いままにして理由を title で示す。
+     選んだ1件が今の固定なら aria-pressed と下線で示し、もう一度押すと
+     解除になることを分かるようにする */
+  var hp = byId("headerPinBtn");
+  if (hp){
+    var inFolder = !!state.currentFolderId;
+    hp.hidden = !inFolder;
+    var singleId = (inFolder && selectedMemoIds.size === 1) ? Array.from(selectedMemoIds.keys())[0] : null;
+    var single = null;
+    if (singleId && Array.isArray(memos)) memos.forEach(function(m){ if (m.id === singleId) single = m; });
+    var canPin = !!(single && single.folderId === state.currentFolderId && !single.deletedAt);
+    var isCurrentPin = canPin && effectivePinnedId(memos, state.currentFolderId) === singleId;
+    hp.classList.toggle("active", canPin);
+    hp.classList.toggle("is-pinned", !!isCurrentPin);
+    hp.setAttribute("aria-pressed", isCurrentPin ? "true" : "false");
+    hp.title = isCurrentPin ? "このメモは一番上に固定中です。もう一度押すと解除します"
+      : (canPin ? "このメモをフォルダの一番上に固定します"
+      : "1件だけ選んだときに、そのメモをフォルダの一番上に固定できます");
+  }
   byId("bulkFolderSelect").innerHTML = '<option value="">フォルダなし</option>' +
     folders.map(function(f){ return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>'; }).join("");
   renderHeaderChrome(folders, selecting);
@@ -4141,7 +4263,8 @@ function renderBulkToolbar(folders){
    - フォルダ表示：≡ ＋ フォルダ名 ＋ ⋮（中に「並び替え」）
    - 並び替え中：✕ ＋ フォルダ名 ＋「並び替え中」＋「？」＋「完了」
      （✕が取消の役目。「？」は並び替えのしかたの説明をポップアップで出す）
-   - 選択中：✕ ＋「N件選択中」＋「削除」「移動」（✕が解除の役目）
+   - 選択中：✕ ＋「N件選択中」＋「固定」（フォルダ内のみ）「削除」「移動」
+     （✕が解除の役目。「固定」は1件選択のときだけ押せる）
    並び替え中と選択中はどちらも「いつもの画面ではないモード」なので、
    左上の✕で抜ける形に揃える（右側にそのモードの実行ボタンを置く）
    以前はフォルダバーと選択ツールバーを一覧の上に出していたため、
@@ -4201,6 +4324,15 @@ function renderList(){
       return (!state.currentFolderId || m.folderId === state.currentFolderId) &&
         (!q || (String(m.title||"") + "\n" + String(m.content||"")).toLowerCase().indexOf(q) >= 0);
     });
+    /* 先頭固定：フォルダ内では固定メモを常に一番上に置く（検索で絞った
+       ときも、合致していれば先頭）。トップ（すべて）では固定を見ない。
+       sortOrder 自体は変えていないため、解除すれば元の位置に戻る */
+    var pinnedId = isFolderView ? effectivePinnedId(memos, state.currentFolderId) : null;
+    if (pinnedId){
+      var pinIdx = -1;
+      filtered.forEach(function(m, i){ if (m.id === pinnedId) pinIdx = i; });
+      if (pinIdx > 0){ var pinMemo = filtered.splice(pinIdx, 1)[0]; filtered.unshift(pinMemo); }
+    }
     /* 並び替え中は、保存されている順ではなく下書きの順で表示する
        （▲▼ は下書きの中だけを入れ替え、「完了」まで保存しない）。
        下書きがまだ無い（モードに入った直後）ときは、今の表示順を
@@ -4208,20 +4340,31 @@ function renderList(){
        増えていたら（同期で届いた等）末尾に足し、下書きと控えの
        両方へ同じ位置で追加して「変更あり」と誤判定しないようにする */
     if (canReorder){
+      /* 固定メモは並び替えの対象外：下書きにも入れず、常に先頭に置いた
+         まま、残りのメモだけを▲▼で動かす。「完了」の保存でも固定メモの
+         sortOrder には触らない */
+      var reorderable = filtered.filter(function(m){ return m.id !== pinnedId; });
+      var pinnedMemo = null;
+      filtered.forEach(function(m){ if (m.id === pinnedId) pinnedMemo = m; });
       if (!reorderDraftIds || reorderFolderId !== state.currentFolderId){
-        reorderDraftIds = filtered.map(function(m){ return m.id; });
+        reorderDraftIds = reorderable.map(function(m){ return m.id; });
         reorderOriginalIds = reorderDraftIds.slice();
         reorderFolderId = state.currentFolderId;
       } else {
         if (!reorderOriginalIds) reorderOriginalIds = reorderDraftIds.slice();
+        /* 並び替え中に同期などで固定が変わっていたら、下書きから外す */
+        if (pinnedId){
+          reorderDraftIds = reorderDraftIds.filter(function(id){ return id !== pinnedId; });
+          reorderOriginalIds = reorderOriginalIds.filter(function(id){ return id !== pinnedId; });
+        }
         var draftPos = {}; reorderDraftIds.forEach(function(id, i){ draftPos[id] = i; });
         var inDraft = [], notInDraft = [];
-        filtered.forEach(function(m){
+        reorderable.forEach(function(m){
           if (Object.prototype.hasOwnProperty.call(draftPos, m.id)) inDraft.push(m); else notInDraft.push(m);
         });
         inDraft.sort(function(a, b){ return draftPos[a.id] - draftPos[b.id]; });
         notInDraft.forEach(function(m){ reorderDraftIds.push(m.id); reorderOriginalIds.push(m.id); });
-        filtered = inDraft.concat(notInDraft);
+        filtered = (pinnedMemo ? [pinnedMemo] : []).concat(inDraft, notInDraft);
       }
     }
     renderFolderChips(folders, headers);
@@ -4240,19 +4383,25 @@ function renderList(){
       var dateStr = isFinite(d.getTime()) ? (d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate()) : "日時不明";
       var where = m.folderId && folderName[m.folderId] ? esc(folderName[m.folderId]) : "未分類";
       var titleForLabel = m.title || "タイトルなし";
+      var isPinnedRow = !!pinnedId && m.id === pinnedId;
+      var pinMark = isPinnedRow
+        ? '<span class="pin-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6v7l3 4H6l3-4z"/><path d="M12 14v7"/></svg></span><span class="sr-only">固定中：</span>'
+        : "";
+      var draftIdx = (canReorder && reorderDraftIds) ? reorderDraftIds.indexOf(m.id) : -1;
       return '<div class="memo-item-row">' +
         /* 並び替え中は選択チェックを出さない（誤操作防止と幅の確保） */
         (canReorder ? "" :
         '<label class="memo-select-label"><input class="memo-select" type="checkbox" aria-label="メモを選択" data-select="' + esc(m.id) + '"' + (selectedMemoIds.has(m.id) ? " checked" : "") + '></label>') +
         '<button type="button" class="memo-item" data-memo="' + esc(m.id) + '"><span class="memo-info">' +
-        '<span class="memo-title">' + esc(m.title || "タイトルなし") + '</span>' + badge +
+        '<span class="memo-title">' + pinMark + esc(m.title || "タイトルなし") + '</span>' + badge +
         '<span class="memo-meta"><span>' + esc(dateStr) + '</span><span>' + where + '</span></span>' +
         '</span></button>' +
-        (canReorder ?
-        '<span class="memo-move-btns">' +
-        '<button type="button" class="memo-move-btn" data-move-up="' + esc(m.id) + '" aria-label="' + esc(titleForLabel) + 'を上へ移動" title="上へ移動"' + (idx === 0 ? " disabled" : "") + '>▲</button>' +
-        '<button type="button" class="memo-move-btn" data-move-down="' + esc(m.id) + '" aria-label="' + esc(titleForLabel) + 'を下へ移動" title="下へ移動"' + (idx === filtered.length - 1 ? " disabled" : "") + '>▼</button>' +
-        '</span>' : "") +
+        (canReorder ? (isPinnedRow
+        ? '<span class="memo-move-btns-spacer" aria-hidden="true"></span>'
+        : '<span class="memo-move-btns">' +
+        '<button type="button" class="memo-move-btn" data-move-up="' + esc(m.id) + '" aria-label="' + esc(titleForLabel) + 'を上へ移動" title="上へ移動"' + (draftIdx <= 0 ? " disabled" : "") + '>▲</button>' +
+        '<button type="button" class="memo-move-btn" data-move-down="' + esc(m.id) + '" aria-label="' + esc(titleForLabel) + 'を下へ移動" title="下へ移動"' + (draftIdx < 0 || draftIdx === reorderDraftIds.length - 1 ? " disabled" : "") + '>▼</button>' +
+        '</span>') : "") +
         '</div>';
     }).join("");
     byId("emptyState").hidden = filtered.length !== 0;
@@ -4276,7 +4425,7 @@ function renderList(){
         } else if (!selectedMemoIds.size){
           disarmSelectionSilently();
         }
-        renderBulkToolbar(folders);
+        renderBulkToolbar(folders, memos);
       });
     });
     byId("memoList").querySelectorAll("[data-memo]").forEach(function(b){
@@ -4302,7 +4451,7 @@ function renderList(){
         renderList();
       });
     });
-    renderBulkToolbar(folders);
+    renderBulkToolbar(folders, memos);
   });
 }
 
@@ -5472,9 +5621,11 @@ function buildStandaloneHTML(){
   ["headerClearSelectionButton","headerReorderCloseButton","headerReorderLabel","headerReorderHelpButton","headerReorderDoneButton","headerBulkArea","headerMenuButton"].forEach(function(id){
     var el = root.querySelector("#" + id); if (el) el.setAttribute("hidden", "");
   });
-  ["headerDeleteBtn","headerMoveBtn"].forEach(function(id){
-    var el = root.querySelector("#" + id); if (el) el.classList.remove("active");
+  ["headerDeleteBtn","headerMoveBtn","headerPinBtn"].forEach(function(id){
+    var el = root.querySelector("#" + id);
+    if (el){ el.classList.remove("active"); el.classList.remove("is-pinned"); el.setAttribute("aria-pressed", "false"); }
   });
+  var pinBtnEl = root.querySelector("#headerPinBtn"); if (pinBtnEl) pinBtnEl.setAttribute("hidden", "");
   var memoListEl2 = root.querySelector("#memoList"); if (memoListEl2) memoListEl2.classList.remove("is-reordering");
   /* 「復元方法」の説明は閉じた状態で書き出す（開いたまま書き出すと、
      単独版でも最初から展開されてしまうため） */
@@ -5936,11 +6087,23 @@ function computeRestorePlan(payload, existing){
     delete copy.deletedAt; copy.revision = 1; copy.updatedAt = nowISO();
     foldersToAdd.push(copy); activeFolders.push(copy);
   });
+  /* 固定はフォルダに1つだけ。復元先のフォルダにすでに固定がある場合や、
+     バックアップ内で同じフォルダに固定が重なる場合は、先のものだけを
+     残して残りの固定は外す（メモ自体はそのまま追加する） */
+  var pinnedFolderClaimed = {};
+  (existing.memos || []).forEach(function(m){
+    if (isPinnedMemo(m)) pinnedFolderClaimed[m.folderId] = 1;
+  });
   var memosToAdd = payload.data.memos.map(function(m){
     var copy = clone(m); copy.id = uid();
     copy.title = typeof m.title==="string" ? m.title : "";
     copy.content = typeof m.content==="string" ? m.content : "";
     copy.folderId = m.folderId ? (folderMap[m.folderId] || null) : null;
+    if (copy.pinned && copy.folderId && !pinnedFolderClaimed[copy.folderId]){
+      copy.pinned = true;
+      copy.pinnedAt = (typeof m.pinnedAt === "string" && m.pinnedAt) ? m.pinnedAt : nowISO();
+      pinnedFolderClaimed[copy.folderId] = 1;
+    } else clearPinFields(copy);
     copy.createdAt = typeof m.createdAt==="string" ? m.createdAt : nowISO();
     copy.updatedAt = nowISO(); copy.revision = 1; copy.deletedAt = null;
     copy.sortOrder = (m.sortOrder != null && isFinite(Number(m.sortOrder))) ? Number(m.sortOrder)
@@ -5953,7 +6116,7 @@ function computeRestorePlan(payload, existing){
 }
 function restoreBackup(payload, plan){
   var work = plan ? Promise.resolve(plan)
-    : readAllStores(["folders","headers"]).then(function(existing){ return computeRestorePlan(payload, existing); });
+    : readAllStores(["folders","headers","memos"]).then(function(existing){ return computeRestorePlan(payload, existing); });
   return work.then(function(p){
     return openDatabase().then(function(db){
       return new Promise(function(resolve, reject){
@@ -6140,6 +6303,19 @@ function mergeSyncDatasets(local, remote){
   headers.forEach(function(h){ headerIds[h.id] = 1; });
   folders.forEach(function(f){ if (f.headerId && !headerIds[f.headerId]) f.headerId = null; folderIds[f.id] = 1; });
   memos.forEach(function(m){ if (m.folderId && !folderIds[m.folderId]) m.folderId = null; if (m.deletedAt) m.deletedAt = null; });
+  /* 固定の付け直し：フォルダなしの固定は外し、同じフォルダに固定が
+     複数残ったら pinnedAt が新しいものだけを残す（端末ごとに別の
+     メモを固定した場合でも、合流後は1つに決まる） */
+  memos.forEach(function(m){ if (!m.folderId && m.pinned) clearPinFields(m); });
+  var pinWinnerByFolder = {};
+  memos.forEach(function(m){
+    if (!isPinnedMemo(m)) return;
+    var winnerId = effectivePinnedId(memos, m.folderId);
+    pinWinnerByFolder[m.folderId] = winnerId;
+  });
+  memos.forEach(function(m){
+    if (m.pinned && m.folderId && pinWinnerByFolder[m.folderId] !== m.id) clearPinFields(m);
+  });
   var merged = { savedAt: nowISO(), memos: memos, folders: folders, headers: headers, tombstones: tomb };
   validateBackupData({ memos: merged.memos, folders: merged.folders, headers: merged.headers });
   return merged;
@@ -6318,7 +6494,7 @@ function bindEvents(){
      モーダルの仕組みを使うため、端末の戻るではポップアップだけが閉じて
      並び替えモードは続く（下書きもそのまま残る） */
   byId("headerReorderHelpButton").addEventListener("click", function(){
-    infoModal("並び替えのしかた\n\n▲ ▼ で順番を変えられます（メモが2件以上あるとき）。\n「完了」を押すと並び替えが確定します。左上の ✕ かスマホの戻るでやめると、元の順番に戻ります。\nこのフォルダの中だけの順番で、トップ（すべて）の順番は変わりません。");
+    infoModal("並び替えのしかた\n\n▲ ▼ で順番を変えられます（メモが2件以上あるとき）。\n「完了」を押すと並び替えが確定します。左上の ✕ かスマホの戻るでやめると、元の順番に戻ります。\nこのフォルダの中だけの順番で、トップ（すべて）の順番は変わりません。\n一番上に固定したメモは、固定されたまま並び替えの対象になりません。");
   });
   /* 並び替え中の✕：選択中の✕と同じ位置・役目（変更を捨ててモードを抜ける） */
   byId("headerReorderCloseButton").addEventListener("click", function(){ cancelReorderByButton(); });
@@ -6483,6 +6659,28 @@ function bindEvents(){
     }).catch(function(){ byId("shareImportStatus").textContent = "ファイルを読み込めませんでした。"; })
     .then(function(){ shareFileInput.value = ""; });
   });
+  var pinBusy = false;
+  byId("headerPinBtn").addEventListener("click", function(){
+    /* 「固定」はフォルダ内で1件だけ選んだときのトグル。固定中のメモで
+       押せば解除、別のメモで押せば固定がそちらへ移る。終わったら
+       移動・削除と同じく選択を解除して、結果（先頭への移動）を見せる */
+    if (pinBusy || !state.currentFolderId || selectedMemoIds.size !== 1) return;
+    var memoId = Array.from(selectedMemoIds.keys())[0];
+    var expected = selectedMemoIds.get(memoId);
+    pinBusy = true;
+    memoRepo.togglePin(memoId, state.currentFolderId, expected)
+      .then(function(result){
+        selectedMemoIds.clear(); disarmSelectionSilently();
+        return renderList().then(function(){
+          toast(result && result.pinned ? "一番上に固定しました" : "固定を解除しました");
+        });
+      })
+      .catch(function(e){
+        selectedMemoIds.clear(); disarmSelectionSilently();
+        return renderList().then(function(){ return infoModal(e.message || "固定を変更できませんでした。一覧を更新しました。もう一度選択してください。"); });
+      })
+      .then(function(){ pinBusy = false; }, function(){ pinBusy = false; });
+  });
   byId("headerDeleteBtn").addEventListener("click", function(){
     if (!selectedMemoIds.size) return;
     byId("bulkDeleteButton").click();
@@ -6570,7 +6768,7 @@ function bindEvents(){
     memoRepo.get(memoId).then(function(memo){
       if (!memo || memo.deletedAt) throw new Error("このメモは削除済みか、見つかりません。最新の一覧から選び直してください。");
       return batchUpdateMemos([memoId], (function(){ var o={}; o[memoId]=memo.revision||0; return o; })(), target,
-        function(m, stamp){ m.folderId = target; m.updatedAt = stamp; m.revision = (m.revision||0)+1; });
+        function(m, stamp){ if (m.folderId !== target) clearPinFields(m); m.folderId = target; m.updatedAt = stamp; m.revision = (m.revision||0)+1; });
     }).then(function(){
       dataChanged();
       return loadPreview(memoId).then(function(){ return renderList(); });
@@ -6606,7 +6804,7 @@ function bindEvents(){
     var ids = Array.from(selectedMemoIds.keys());
     var expected = {}; selectedMemoIds.forEach(function(v,k){ expected[k]=v; });
     var target = byId("bulkFolderSelect").value || null;
-    batchUpdateMemos(ids, expected, target, function(m, stamp){ m.folderId = target; m.updatedAt = stamp; m.revision = (m.revision||0)+1; })
+    batchUpdateMemos(ids, expected, target, function(m, stamp){ if (m.folderId !== target) clearPinFields(m); m.folderId = target; m.updatedAt = stamp; m.revision = (m.revision||0)+1; })
       .then(function(){ dataChanged(); selectedMemoIds.clear(); disarmSelectionSilently(); return renderList(); })
       .then(function(){ toast("移動しました"); })
       .catch(function(e){ selectedMemoIds.clear(); disarmSelectionSilently(); return renderList().then(function(){ return infoModal(e.message || "選択したメモを移動できませんでした。一覧を更新しました。もう一度選択してください。"); }); });
@@ -6618,7 +6816,7 @@ function bindEvents(){
       if (!ok) return;
       var ids = Array.from(selectedMemoIds.keys());
       var expected = {}; selectedMemoIds.forEach(function(v,k){ expected[k]=v; });
-      batchUpdateMemos(ids, expected, null, function(m, stamp){ m.deletedAt = stamp; m.updatedAt = stamp; m.revision = (m.revision||0)+1; })
+      batchUpdateMemos(ids, expected, null, function(m, stamp){ m.deletedAt = stamp; clearPinFields(m); m.updatedAt = stamp; m.revision = (m.revision||0)+1; })
         .then(function(){
           var map = {}, stamp = nowISO();
           ids.forEach(function(id){ map[id] = stamp; });
@@ -6741,8 +6939,9 @@ function bindEvents(){
     var preview = previewBackupRestore(payload);
     if (!preview.valid) throw new Error(preview.issue || "バックアップの内容を確認できません。");
     var c = preview.counts;
-    /* 今あるフォルダ・見出しと照合し、追加と再利用の内訳を出してから確認する */
-    return readAllStores(["folders","headers"]).then(function(existing){
+    /* 今あるフォルダ・見出しと照合し、追加と再利用の内訳を出してから確認する。
+       メモも読むのは、復元先フォルダにすでに固定があるかを見るため */
+    return readAllStores(["folders","headers","memos"]).then(function(existing){
       var plan = computeRestorePlan(payload, existing);
       var queueRows = plan.memosToAdd.length + plan.foldersToAdd.length + plan.headersToAdd.length;
       var summary = ["復元前の内容確認です。次のデータを追加します。",
