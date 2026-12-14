@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" style="--safe-area-inset-top: 0.0px; --safe-area-inset-bottom: 24.0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px; --app-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-top: 0.0px; --twsa-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-left: 0px; --twsa-safe-area-inset-right: 0px; --header-height: 0px; --bottom-padding: 24px;"><head><style>:root{--header-height:0px;--bottom-padding:24px}body{padding-top:var(--header-height,0)}</style><script>!function(){var r=document.getElementById('root');if(!r)return;new MutationObserver(function(m,o){if(r.children.length>0){document.body.style.paddingTop='0';o.disconnect()}}).observe(r,{childList:true})}()</script><style>html img,html video,html canvas{height:revert-layer}@layer base{:where(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],a[href],summary,select,input:is([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=submit],[type=button],[type=reset])){cursor:pointer}:where(:disabled,[aria-disabled=true]){cursor:not-allowed}@media (hover:hover){:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:hover:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent))}}:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:active:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 16%,transparent),color-mix(in srgb,currentColor 16%,transparent))}:where(:focus-visible){outline:2px solid var(--space-accent,var(--accent,Highlight));outline-offset:2px}:where(body){overflow-wrap:break-word}}</style>
+<html lang="ja" style="--safe-area-inset-top: 0.0px; --safe-area-inset-bottom: 24.0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px; --app-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-top: 0.0px; --twsa-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-left: 0px; --twsa-safe-area-inset-right: 0px; --header-height: 0px; --bottom-padding: 24px;"><head><style>:root{--header-height:0px;--bottom-padding:24px}body{padding-top:var(--header-height,0)}</style><style>html img,html video,html canvas{height:revert-layer}@layer base{:where(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],a[href],summary,select,input:is([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=submit],[type=button],[type=reset])){cursor:pointer}:where(:disabled,[aria-disabled=true]){cursor:not-allowed}@media (hover:hover){:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:hover:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent))}}:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:active:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 16%,transparent),color-mix(in srgb,currentColor 16%,transparent))}:where(:focus-visible){outline:2px solid var(--space-accent,var(--accent,Highlight));outline-offset:2px}:where(body){overflow-wrap:break-word}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
@@ -400,766 +400,7 @@
     *{transition:none !important;animation:none !important}
   }
 </style>
-<script>(function(){
-  try {
-    if (window.__fwaSpacesAudioControlInstalled) return;
-    window.__fwaSpacesAudioControlInstalled = true;
-    window.__fwaSpacesAudioCtxs = window.__fwaSpacesAudioCtxs || [];
-    ['AudioContext','webkitAudioContext'].forEach(function(name){
-      var AC = window[name];
-      if (typeof AC !== 'function' || AC.__fwaPatched) return;
-      AC.__fwaPatched = true;
-      window[name] = new Proxy(AC, {
-        construct: function(target, args, newTarget){
-          var ctx = Reflect.construct(target, args, newTarget);
-          try { window.__fwaSpacesAudioCtxs.push(ctx); } catch(e){}
-          return ctx;
-        }
-      });
-    });
-    window.__fwaSpacesSetAudioPaused = function(paused){
-      if (paused){ try{ if (window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){} }
-      try {
-        var media = document.querySelectorAll('video,audio');
-        if (paused){
-          var autoPaused = [];
-          for (var i=0;i<media.length;i++){
-            if (!media[i].paused){ try{ media[i].pause(); autoPaused.push(media[i]); }catch(e){} }
-          }
-          window.__fwaSpacesAutoPausedMedia = autoPaused;
-        } else {
-          var prev = window.__fwaSpacesAutoPausedMedia || [];
-          for (var k=0;k<prev.length;k++){
-            try{ var pr = prev[k].play(); if (pr && pr.catch) pr.catch(function(){}); }catch(e){}
-          }
-          window.__fwaSpacesAutoPausedMedia = [];
-        }
-      } catch(e){}
-      try {
-        var ctxs = window.__fwaSpacesAudioCtxs || [];
-        for (var j=0;j<ctxs.length;j++){
-          try {
-            if (paused){ if (ctxs[j].state === 'running') ctxs[j].suspend(); }
-            else { if (ctxs[j].state === 'suspended') ctxs[j].resume(); }
-          } catch(e){}
-        }
-      } catch(e){}
-    };
-  } catch(e){}
-})();</script><script>(function(){
-  try {
-    if (window.__fwaSpacesTtsInstalled) return;
-    if (window.speechSynthesis && window.SpeechSynthesisUtterance) return;
-    window.__fwaSpacesTtsInstalled = true;
-
-    function bridge(){ return window._fwaSpacesTts; }
-    function token(){ return typeof __fbAndroidBridgeAuthToken !== 'undefined' ? __fbAndroidBridgeAuthToken : ''; }
-
-    var utterances = {};
-    var seq = 0;
-    var voices = [];
-
-    function Utterance(text){
-      this.text = text || '';
-      this.lang = '';
-      this.voice = null;
-      this.volume = 1;
-      this.rate = 1;
-      this.pitch = 1;
-      this.onstart = null; this.onend = null; this.onerror = null;
-      this.onpause = null; this.onresume = null; this.onboundary = null; this.onmark = null;
-      this._listeners = {};
-    }
-    Utterance.prototype.addEventListener = function(type, cb){
-      (this._listeners[type] = this._listeners[type] || []).push(cb);
-    };
-    Utterance.prototype.removeEventListener = function(type, cb){
-      var a = this._listeners[type]; if(!a) return;
-      var i = a.indexOf(cb); if(i>=0) a.splice(i,1);
-    };
-    Utterance.prototype._emit = function(type){
-      var ev; try { ev = new Event(type); } catch(e){ ev = {type:type}; }
-      var h = this['on'+type]; if (typeof h === 'function'){ try{ h.call(this, ev); }catch(e){} }
-      var a = this._listeners[type];
-      if (a){ for (var i=0;i<a.length;i++){ try{ a[i].call(this, ev); }catch(e){} } }
-    };
-
-    function Voice(o){
-      this.voiceURI = o.voiceURI; this.name = o.name; this.lang = o.lang;
-      this.localService = !!o.localService; this['default'] = !!o['default'];
-    }
-
-    var synth = {
-      pending: false,
-      speaking: false,
-      paused: false,
-      onvoiceschanged: null,
-      speak: function(u){
-        if (!u) return;
-        var id = 'u' + (++seq);
-        u._id = id;
-        utterances[id] = u;
-        synth.pending = true;
-        var voiceName = (u.voice && u.voice.name) ? u.voice.name : '';
-        var br = bridge();
-        try {
-          if (br && br.speak) {
-            br.speak(token(), id, String(u.text||''), String(u.lang||''), voiceName,
-              Number(u.rate)||1, Number(u.pitch)||1, (u.volume==null?1:Number(u.volume)));
-          }
-        } catch(e){ synth.pending = false; }
-      },
-      cancel: function(){
-        synth.pending = false; synth.speaking = false; synth.paused = false;
-        utterances = {};
-        var br = bridge(); try { if (br && br.cancel) br.cancel(token()); } catch(e){}
-      },
-      pause: function(){
-        synth.paused = true;
-        var br = bridge(); try { if (br && br.cancel) br.cancel(token()); } catch(e){}
-      },
-      resume: function(){ synth.paused = false; },
-      getVoices: function(){
-        if (!voices.length){ var br = bridge(); try { if (br && br.requestVoices) br.requestVoices(token()); } catch(e){} }
-        return voices.slice();
-      }
-    };
-
-    window.__fwaSpacesTtsEvent = function(id, type){
-      var u = utterances[id];
-      if (type === 'start'){ synth.pending = false; synth.speaking = true; }
-      else if (type === 'end' || type === 'error'){ synth.pending = false; synth.speaking = false; delete utterances[id]; }
-      if (u) u._emit(type);
-    };
-    window.__fwaSpacesTtsSetVoices = function(jsonStr){
-      try {
-        var arr = JSON.parse(jsonStr) || [];
-        voices = arr.map(function(o){ return new Voice(o); });
-        if (typeof synth.onvoiceschanged === 'function'){ try{ synth.onvoiceschanged(); }catch(e){} }
-        try { window.dispatchEvent(new Event('voiceschanged')); } catch(e){}
-      } catch(e){}
-    };
-
-    window.SpeechSynthesisUtterance = Utterance;
-    window.speechSynthesis = synth;
-
-    var br = bridge(); try { if (br && br.requestVoices) br.requestVoices(token()); } catch(e){}
-  } catch(e){}
-})();</script><script>(function() {
-  if (window !== window.top || !window._fwaSpacesShare || window.__hatchSpacesShareInstalled) return;
-  window.__hatchSpacesShareInstalled = true;
-  var originalShare = navigator.share ? navigator.share.bind(navigator) : null;
-  var originalCanShare = navigator.canShare ? navigator.canShare.bind(navigator) : null;
-  var chatPromptLinkPrefix = 'https://muse.ai/chat?prompt=';
-  var pending = null;
-  function finish(request, error) {
-    if (pending !== request) return;
-    pending = null;
-    clearTimeout(request.timeout);
-    if (request.reader.readyState === FileReader.LOADING) request.reader.abort();
-    if (error) request.reject(error); else request.resolve();
-  }
-  window.__fwaSpacesResolveShare = function(json) {
-    var result;
-    try { result = JSON.parse(json); } catch (error) { return; }
-    if (!pending || result.id !== pending.id) return;
-    finish(pending, result.error ? new DOMException('Unable to share file', result.error) : null);
-  };
-  function storyLink(value) {
-    return value.indexOf(chatPromptLinkPrefix) === 0 ? value : null;
-  }
-  function shareableFile(data) {
-    var files = data && data.files;
-    var file = files && files.length === 1 ? files[0] : null;
-    return file instanceof File &&
-      (file.type.indexOf('image/') === 0 || file.type.indexOf('video/') === 0) &&
-      file.size > 0 && file.size <= 26214400 ? file : null;
-  }
-  navigator.canShare = function(data) {
-    if (window._fwaSpacesShare && shareableFile(data)) return true;
-    return originalCanShare ? originalCanShare(data) : false;
-  };
-  navigator.share = function(data) {
-    var file = shareableFile(data);
-    if (!file || !window._fwaSpacesShare) {
-      return originalShare ? originalShare(data) :
-        Promise.reject(new DOMException('Share is not supported', 'NotSupportedError'));
-    }
-    if (!navigator.userActivation || !navigator.userActivation.isActive) {
-      return Promise.reject(new DOMException('Sharing requires a user gesture', 'NotAllowedError'));
-    }
-    if (pending) return Promise.reject(new DOMException('A share is in progress', 'InvalidStateError'));
-    return new Promise(function(resolve, reject) {
-      var reader = new FileReader();
-      var id = Date.now().toString(36) + Math.random().toString(36).slice(2);
-      var request = {id: id, reader: reader, resolve: resolve, reject: reject};
-      pending = request;
-      function startTimeout() {
-        clearTimeout(request.timeout);
-        request.timeout = setTimeout(function() {
-          finish(request, new DOMException('Share timed out', 'AbortError'));
-        }, 35000);
-      }
-      startTimeout();
-      reader.onload = function() {
-        if (pending !== request) return;
-        try {
-          startTimeout();
-          var token = typeof __fbAndroidBridgeAuthToken !== 'undefined' ? __fbAndroidBridgeAuthToken : '';
-          var message = {
-            type: file.type,
-            name: String(file.name || '').slice(0, 256),
-            title: String(data.title || document.title || '').slice(0, 256),
-            data: String(reader.result || '')
-          };
-          var link = data.url ? storyLink(String(data.url)) : null;
-          if (link) message.url = link;
-          var error = window._fwaSpacesShare.share(token, request.id, JSON.stringify(message));
-          if (error) finish(request, new DOMException('Unable to share file', error));
-        } catch (error) { finish(request, error); }
-      };
-      reader.onerror = reader.onabort = function() {
-        finish(request, reader.error || new DOMException('File read aborted', 'AbortError'));
-      };
-      try { reader.readAsDataURL(file); } catch (error) { finish(request, error); }
-    });
-  };
-})();</script><script>(function() {
-  try {
-    if (window.__fwaSpacesAuthPatched) {
-      return true;
-    }
-    window.__fwaSpacesAuthPatched = true;
-
-    var spacesRoutePrefix = "/spaces/v2/";
-    var nestedSpaceEndpoints = {
-      "action": true,
-      "actions": true,
-      "activities": true,
-      "activities_stream": true,
-      "action_stream": true
-    };
-
-    function resolveCurrentSpacePathPrefix() {
-      var currentPath = window.location.pathname || "";
-      if (currentPath.indexOf(spacesRoutePrefix) !== 0) {
-        return null;
-      }
-
-      var relativePath = currentPath.slice(spacesRoutePrefix.length);
-      var slashIndex = relativePath.indexOf("/");
-      if (slashIndex <= 0) {
-        return null;
-      }
-
-      return spacesRoutePrefix + relativePath.slice(0, slashIndex + 1);
-    }
-
-    function rewriteSpacesUrl(urlLike) {
-      if (!urlLike) {
-        return urlLike;
-      }
-
-      var url;
-      try {
-        url = new URL(String(urlLike), window.location.href);
-      } catch (e) {
-        return urlLike;
-      }
-
-      if (url.origin !== window.location.origin) {
-        return urlLike;
-      }
-
-      if (!url.pathname || url.pathname.indexOf(spacesRoutePrefix) !== 0) {
-        return urlLike;
-      }
-
-      var currentSpacePathPrefix = resolveCurrentSpacePathPrefix();
-      var relativePath = url.pathname.slice(spacesRoutePrefix.length);
-      if (
-        currentSpacePathPrefix &&
-        url.pathname.indexOf(currentSpacePathPrefix) !== 0 &&
-        relativePath &&
-        relativePath.indexOf("/") === -1 &&
-        nestedSpaceEndpoints[relativePath]
-      ) {
-        url.pathname = currentSpacePathPrefix + relativePath;
-      }
-
-      return url.toString();
-    }
-
-    function isSpacesOriginUrl(urlLike) {
-      try {
-        var u = new URL(String(urlLike), window.location.href);
-        return u.origin === window.location.origin &&
-               u.pathname &&
-               u.pathname.indexOf(spacesRoutePrefix) === 0;
-      } catch (e) { return false; }
-    }
-
-    // Non-GET Spaces-origin requests (POST/PUT/PATCH/DELETE — e.g. /actions,
-    // /actions_stream) can't ride the native GET-only shouldInterceptRequest proxy, so they
-    // are forwarded to the SpacesActionResponseBridge, which runs them over the VM_JWT
-    // transport (Noise). Sending them from the WebView directly would reach the VM through
-    // nginx/authd. GET/HEAD stay on the native proxy.
-    window.__fwaSpacesActionResolvers = window.__fwaSpacesActionResolvers || {};
-    // A random base per page load keeps a reply still in flight from before a reload from
-    // settling the reloaded page's request with the same id.
-    window.__fwaSpacesReqSeq = window.__fwaSpacesReqSeq || Math.floor(Math.random() * 1e9) * 1000;
-
-    function __fwaB64ToBytes(b64) {
-      var bin = atob(b64 || "");
-      var len = bin.length;
-      var bytes = new Uint8Array(len);
-      for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
-      return bytes;
-    }
-
-    function __fwaBytesToB64(bytes) {
-      var bin = "";
-      var CHUNK = 0x8000;
-      for (var i = 0; i < bytes.length; i += CHUNK) {
-        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
-      }
-      return btoa(bin);
-    }
-
-    window.__fwaSpacesResolveAction = function(id, status, statusText, headersJson, bodyB64, ok, isError) {
-      var pending = window.__fwaSpacesActionResolvers[id];
-      if (!pending) return;
-      delete window.__fwaSpacesActionResolvers[id];
-      if (isError) {
-        pending.reject(new TypeError("Spaces bridge request failed"));
-        return;
-      }
-      try {
-        var headers = {};
-        try {
-          var parsed = JSON.parse(headersJson || "{}");
-          for (var k in parsed) {
-            if (Object.prototype.hasOwnProperty.call(parsed, k)) headers[k] = parsed[k];
-          }
-        } catch (e) {}
-        var resp = new Response(__fwaB64ToBytes(bodyB64), {
-          status: status,
-          statusText: statusText || "",
-          headers: headers,
-        });
-        pending.resolve(resp);
-      } catch (e) {
-        pending.reject(e);
-      }
-    };
-
-    function __fwaBridgeAvailable() {
-      return typeof _fwaSpacesActionResponse !== "undefined" &&
-        _fwaSpacesActionResponse &&
-        typeof _fwaSpacesActionResponse.sendRequest === "function";
-    }
-
-    function __fwaBlobViewerAvailable() {
-      return typeof _fwaSpacesBlobViewer !== "undefined" &&
-        _fwaSpacesBlobViewer &&
-        typeof _fwaSpacesBlobViewer.beginBlob === "function";
-    }
-
-    // A blob: URL is only resolvable in this document's context; a same-origin VM URL needs
-    // this WebView's auth (it 401s in an external browser). Both are resolved here — reading
-    // the bytes in-context — and handed to native, rather than forwarding the URL to a
-    // separate browser. Truly external URLs are left for the caller to open in WowBrowser.
-    function __fwaIsDocumentLocalUrl(urlLike) {
-      return /^(blob|data):/i.test(String(urlLike));
-    }
-
-    function __fwaShouldViewNatively(urlLike) {
-      try {
-        if (__fwaIsDocumentLocalUrl(urlLike)) return true;
-        var u = new URL(String(urlLike), window.location.href);
-        return (u.protocol === "http:" || u.protocol === "https:") &&
-          u.origin === window.location.origin;
-      } catch (e) { return false; }
-    }
-
-    var __FWA_BLOB_CHUNK_BYTES = 1048576;
-
-    function __fwaStreamBlobToNative(blob, suggestedName, save) {
-      var bridgeToken = typeof __fbAndroidBridgeAuthToken !== "undefined" ? __fbAndroidBridgeAuthToken : "";
-      var mime = (blob && blob.type) ? blob.type : "";
-      var total = blob.size;
-      var transferId = _fwaSpacesBlobViewer.beginBlob(
-        bridgeToken, mime, suggestedName || "", total, !!save);
-      if (!transferId) return Promise.resolve();
-      var offset = 0;
-      function pump() {
-        if (offset >= total) {
-          _fwaSpacesBlobViewer.endBlob(bridgeToken, transferId);
-          return Promise.resolve();
-        }
-        var end = Math.min(offset + __FWA_BLOB_CHUNK_BYTES, total);
-        return blob.slice(offset, end).arrayBuffer().then(function(buf) {
-          if (!_fwaSpacesBlobViewer.writeBlobChunk(
-                transferId, __fwaBytesToB64(new Uint8Array(buf)))) {
-            return;
-          }
-          offset = end;
-          return pump();
-        });
-      }
-      return pump().catch(function(e) {
-        try { _fwaSpacesBlobViewer.abortBlob(transferId); } catch (e2) {}
-      });
-    }
-
-    function __fwaResolveAndViewNatively(url, suggestedName, save) {
-      try {
-        if (!__fwaBlobViewerAvailable()) return false;
-        if (save && !suggestedName && !__fwaIsDocumentLocalUrl(url)) {
-          try {
-            suggestedName = decodeURIComponent(
-              new URL(String(url), window.location.href).pathname.split("/").pop() || "");
-          } catch (e) {}
-        }
-        fetch(url)
-          .then(function(r) {
-            if (!r.ok) throw new TypeError("HTTP " + r.status);
-            return r.blob();
-          })
-          .then(function(blob) { return __fwaStreamBlobToNative(blob, suggestedName, save); })
-          .catch(function(e) {
-            console.error("Space blob viewer could not load a link: " + (e && e.message));
-          });
-        return true;
-      } catch (e) { return false; }
-    }
-
-    window.__fwaSpacesViewNatively = __fwaResolveAndViewNatively;
-
-    function __fwaReadBody(rawBody) {
-      return new Promise(function(resolve) {
-        try {
-          if (rawBody == null) { resolve({payload: "", isB64: false}); return; }
-          if (typeof rawBody === "string") { resolve({payload: rawBody, isB64: false}); return; }
-          if (typeof URLSearchParams !== "undefined" && rawBody instanceof URLSearchParams) {
-            resolve({payload: rawBody.toString(), isB64: false}); return;
-          }
-          if (typeof Blob !== "undefined" && rawBody instanceof Blob) {
-            rawBody.arrayBuffer().then(function(buf) {
-              resolve({payload: __fwaBytesToB64(new Uint8Array(buf)), isB64: true});
-            }, function() { resolve({payload: "", isB64: false}); });
-            return;
-          }
-          if (rawBody instanceof ArrayBuffer) {
-            resolve({payload: __fwaBytesToB64(new Uint8Array(rawBody)), isB64: true}); return;
-          }
-          if (rawBody && rawBody.buffer instanceof ArrayBuffer) {
-            resolve({payload: __fwaBytesToB64(new Uint8Array(rawBody.buffer)), isB64: true}); return;
-          }
-          resolve({payload: String(rawBody), isB64: false});
-        } catch (e) { resolve({payload: "", isB64: false}); }
-      });
-    }
-
-    function __fwaHeadersToObject(h) {
-      var obj = {};
-      try {
-        if (!h) return obj;
-        var hd = (typeof Headers !== "undefined" && h instanceof Headers) ? h : new Headers(h);
-        hd.forEach(function(v, k) { obj[k] = v; });
-      } catch (e) {}
-      return obj;
-    }
-
-    // SecureWebView injects the bridge token asynchronously once the page is 20% loaded, so a
-    // Space that writes as soon as it starts (a cached cold load) can run before it lands.
-    var __fwaBridgeToken = new Promise(function(resolve) {
-      if (typeof __fbAndroidBridgeAuthToken !== "undefined") { resolve(__fbAndroidBridgeAuthToken); return; }
-      window.addEventListener("__fbAndroidBridgeAuthTokenInjected", function() {
-        resolve(__fbAndroidBridgeAuthToken);
-      }, {once: true});
-      setTimeout(function() { resolve(""); }, 5000);
-    });
-
-    function __fwaBridgeSend(targetUrl, method, headersObj, rawBody) {
-      return Promise.all([__fwaReadBody(rawBody), __fwaBridgeToken]).then(function(ready) {
-        var bodyInfo = ready[0];
-        var bridgeToken = ready[1] || (typeof __fbAndroidBridgeAuthToken !== "undefined" ? __fbAndroidBridgeAuthToken : "");
-        return new Promise(function(resolve, reject) {
-          if (!__fwaBridgeAvailable()) { reject(new TypeError("Spaces bridge unavailable")); return; }
-          var requestId = "" + (++window.__fwaSpacesReqSeq);
-          window.__fwaSpacesActionResolvers[requestId] = {resolve: resolve, reject: reject};
-          try {
-            _fwaSpacesActionResponse.sendRequest(
-              bridgeToken, requestId, targetUrl, method,
-              JSON.stringify(headersObj || {}), bodyInfo.payload, !!bodyInfo.isB64);
-          } catch (e) {
-            delete window.__fwaSpacesActionResolvers[requestId];
-            reject(e);
-          }
-        });
-      });
-    }
-
-    var originalFetch = window.fetch;
-    if (typeof originalFetch === "function") {
-      window.fetch = function(input, init) {
-        try {
-          var isReq = typeof Request !== "undefined" && input instanceof Request;
-          var method = ((init && init.method) || (isReq && input.method) || "GET").toUpperCase();
-          var targetUrl;
-          if (isReq) {
-            var rewrittenRequestUrl = rewriteSpacesUrl(input.url);
-            if (rewrittenRequestUrl !== input.url) {
-              input = new Request(rewrittenRequestUrl, input);
-            }
-            targetUrl = input.url;
-          } else {
-            input = rewriteSpacesUrl(input);
-            targetUrl = input;
-          }
-          if (isSpacesOriginUrl(targetUrl) && method !== "GET" && method !== "HEAD" &&
-              __fwaBridgeAvailable()) {
-            var headersObj = {};
-            if (isReq) headersObj = __fwaHeadersToObject(input.headers);
-            if (init && init.headers) {
-              var overlay = __fwaHeadersToObject(init.headers);
-              for (var hk in overlay) headersObj[hk] = overlay[hk];
-            }
-            var rawBody = (init && "body" in init) ? init.body : null;
-            if (rawBody == null && isReq) {
-              return input.clone().arrayBuffer().then(function(buf) {
-                var hasBody = buf && buf.byteLength > 0;
-                return __fwaBridgeSend(targetUrl, method, headersObj, hasBody ? buf : null);
-              });
-            }
-            return __fwaBridgeSend(targetUrl, method, headersObj, rawBody);
-          }
-        } catch (e) {}
-        return originalFetch.call(this, input, init);
-      };
-    }
-
-    function __fwaApplyXhrResponse(xhr, resp, buf) {
-      try {
-        var bytes = new Uint8Array(buf);
-        var text = new TextDecoder().decode(bytes);
-        var headerStr = "";
-        try { resp.headers.forEach(function(v, k) { headerStr += k + ": " + v + "\r\n"; }); } catch (e) {}
-        Object.defineProperty(xhr, "readyState", {configurable: true, get: function() { return 4; }});
-        Object.defineProperty(xhr, "status", {configurable: true, get: function() { return resp.status; }});
-        Object.defineProperty(xhr, "statusText", {configurable: true, get: function() { return resp.statusText || ""; }});
-        Object.defineProperty(xhr, "responseText", {configurable: true, get: function() { return text; }});
-        Object.defineProperty(xhr, "responseURL", {configurable: true, get: function() { return resp.url || ""; }});
-        Object.defineProperty(xhr, "response", {configurable: true, get: function() {
-          var t = xhr.responseType;
-          if (t === "arraybuffer") return buf;
-          if (t === "json") { try { return JSON.parse(text); } catch (e) { return null; } }
-          return text;
-        }});
-        xhr.getAllResponseHeaders = function() { return headerStr; };
-        xhr.getResponseHeader = function(name) { try { return resp.headers.get(name); } catch (e) { return null; } };
-        __fwaFireXhr(xhr, false);
-      } catch (e) { __fwaApplyXhrError(xhr); }
-    }
-
-    function __fwaApplyXhrError(xhr) {
-      try {
-        Object.defineProperty(xhr, "readyState", {configurable: true, get: function() { return 4; }});
-        Object.defineProperty(xhr, "status", {configurable: true, get: function() { return 0; }});
-        __fwaFireXhr(xhr, true);
-      } catch (e) {}
-    }
-
-    function __fwaFireXhr(xhr, isError) {
-      try { if (typeof xhr.onreadystatechange === "function") xhr.onreadystatechange(); } catch (e) {}
-      try { xhr.dispatchEvent(new Event("readystatechange")); } catch (e) {}
-      if (isError) {
-        try { if (typeof xhr.onerror === "function") xhr.onerror(new Event("error")); } catch (e) {}
-        try { xhr.dispatchEvent(new Event("error")); } catch (e) {}
-      } else {
-        try { if (typeof xhr.onload === "function") xhr.onload(new Event("load")); } catch (e) {}
-        try { xhr.dispatchEvent(new Event("load")); } catch (e) {}
-      }
-      try { if (typeof xhr.onloadend === "function") xhr.onloadend(new Event("loadend")); } catch (e) {}
-      try { xhr.dispatchEvent(new Event("loadend")); } catch (e) {}
-    }
-
-    if (typeof XMLHttpRequest !== "undefined" && XMLHttpRequest.prototype) {
-      var originalXhrOpen = XMLHttpRequest.prototype.open;
-      var originalXhrSend = XMLHttpRequest.prototype.send;
-      var originalXhrSetHeader = XMLHttpRequest.prototype.setRequestHeader;
-      XMLHttpRequest.prototype.open = function(method, url) {
-        var rewrittenUrl = rewriteSpacesUrl(url);
-        arguments[1] = rewrittenUrl;
-        var m = (method || "GET").toUpperCase();
-        this.__fwaSpacesMethod = m;
-        this.__fwaSpacesUrl = rewrittenUrl;
-        this.__fwaSpacesIsSpaces = isSpacesOriginUrl(rewrittenUrl);
-        this.__fwaSpacesReqHeaders = {};
-        this.__fwaSpacesBridge = this.__fwaSpacesIsSpaces && m !== "GET" && m !== "HEAD" &&
-          __fwaBridgeAvailable();
-        return originalXhrOpen.apply(this, arguments);
-      };
-      XMLHttpRequest.prototype.setRequestHeader = function(name, value) {
-        try { if (this.__fwaSpacesReqHeaders) this.__fwaSpacesReqHeaders[name] = value; } catch (e) {}
-        if (this.__fwaSpacesBridge) return;
-        return originalXhrSetHeader.apply(this, arguments);
-      };
-      XMLHttpRequest.prototype.send = function(body) {
-        var xhr = this;
-        if (xhr.__fwaSpacesBridge) {
-          __fwaBridgeSend(xhr.__fwaSpacesUrl, xhr.__fwaSpacesMethod, xhr.__fwaSpacesReqHeaders || {},
-              body != null ? body : null)
-            .then(function(resp) {
-              return resp.arrayBuffer().then(function(buf) { __fwaApplyXhrResponse(xhr, resp, buf); });
-            })
-            .catch(function() { __fwaApplyXhrError(xhr); });
-          return;
-        }
-        return originalXhrSend.apply(this, arguments);
-      };
-      // Restore original `open` reference for callers that introspected it.
-      XMLHttpRequest.prototype.open.__fwaOriginal = originalXhrOpen;
-    }
-
-    function patchFormAction(form) {
-      if (!form || typeof form.action !== "string") {
-        return;
-      }
-      form.action = rewriteSpacesUrl(form.action);
-    }
-
-    if (typeof HTMLFormElement !== "undefined" && HTMLFormElement.prototype) {
-      var originalFormSubmit = HTMLFormElement.prototype.submit;
-      HTMLFormElement.prototype.submit = function() {
-        patchFormAction(this);
-        return originalFormSubmit.apply(this, arguments);
-      };
-
-      if (typeof HTMLFormElement.prototype.requestSubmit === "function") {
-        var originalRequestSubmit = HTMLFormElement.prototype.requestSubmit;
-        HTMLFormElement.prototype.requestSubmit = function() {
-          patchFormAction(this);
-          return originalRequestSubmit.apply(this, arguments);
-        };
-      }
-    }
-
-    document.addEventListener(
-      "submit",
-      function(event) {
-        patchFormAction(event.target);
-      },
-      true
-    );
-
-    document.addEventListener(
-      "click",
-      function(event) {
-        if (!event.target || typeof event.target.closest !== "function") {
-          return;
-        }
-        var anchor = event.target.closest("a[href]");
-        if (!anchor || typeof anchor.href !== "string") {
-          try {
-            var clickedText =
-              event.target && typeof event.target.innerText === "string"
-                ? String(event.target.innerText).trim()
-                : "";
-            if (/^(https?:\/\/|www\.)\S+$/i.test(clickedText)) {
-              var bridgeToken = typeof __fbAndroidBridgeAuthToken !== 'undefined' ? __fbAndroidBridgeAuthToken : '';
-              _fwaSpacesTouchBridge.onPlainTextUrlClick(bridgeToken, clickedText);
-            }
-          } catch (e) {}
-          return;
-        }
-        var href = anchor.href;
-        var opensNewWindow = anchor.target === "_blank" ||
-          (typeof anchor.hasAttribute === "function" && anchor.hasAttribute("download"));
-        if (__fwaBlobViewerAvailable() &&
-            (__fwaIsDocumentLocalUrl(href) ||
-              (opensNewWindow && __fwaShouldViewNatively(href)))) {
-          event.preventDefault();
-          event.stopPropagation();
-          var dl = (typeof anchor.getAttribute === "function") ?
-            anchor.getAttribute("download") : null;
-          __fwaResolveAndViewNatively(href, dl || "", dl !== null);
-          return;
-        }
-        anchor.href = rewriteSpacesUrl(anchor.href);
-      },
-      true
-    );
-
-    function __fwaViewDetachedAnchorNatively(anchor) {
-      var href = anchor.href;
-      if (anchor.isConnected || typeof href !== "string" || !__fwaBlobViewerAvailable()) {
-        return false;
-      }
-      var dl = anchor.getAttribute("download");
-      if (!__fwaIsDocumentLocalUrl(href) &&
-          !((dl !== null || anchor.target === "_blank") && __fwaShouldViewNatively(href))) {
-        return false;
-      }
-      return __fwaResolveAndViewNatively(href, dl || "", dl !== null);
-    }
-
-    if (typeof HTMLAnchorElement !== "undefined" && HTMLAnchorElement.prototype) {
-      if (typeof HTMLAnchorElement.prototype.click === "function") {
-        var originalAnchorClick = HTMLAnchorElement.prototype.click;
-        HTMLAnchorElement.prototype.click = function() {
-          try {
-            if (__fwaViewDetachedAnchorNatively(this)) return;
-          } catch (e) {
-            console.error("Space link click interception failed: " + (e && e.message));
-          }
-          return originalAnchorClick.apply(this, arguments);
-        };
-      }
-      if (typeof HTMLAnchorElement.prototype.dispatchEvent === "function") {
-        var originalAnchorDispatch = HTMLAnchorElement.prototype.dispatchEvent;
-        HTMLAnchorElement.prototype.dispatchEvent = function(event) {
-          try {
-            if (event && event.type === "click" && __fwaViewDetachedAnchorNatively(this)) {
-              return false;
-            }
-          } catch (e) {
-            console.error("Space link click interception failed: " + (e && e.message));
-          }
-          return originalAnchorDispatch.apply(this, arguments);
-        };
-      }
-    }
-
-    if (typeof window.open === "function") {
-      var originalWindowOpen = window.open;
-      window.open = function(url) {
-        try {
-          if (typeof url === "string" && __fwaBlobViewerAvailable() &&
-              __fwaShouldViewNatively(url)) {
-            __fwaResolveAndViewNatively(url, "", false);
-            return { closed: false, close: function(){}, focus: function(){},
-              blur: function(){}, postMessage: function(){} };
-          }
-        } catch (e) {}
-        arguments[0] = rewriteSpacesUrl(url);
-        return originalWindowOpen.apply(window, arguments);
-      };
-    }
-
-    if (navigator && typeof navigator.sendBeacon === "function") {
-      var originalSendBeacon = navigator.sendBeacon.bind(navigator);
-      navigator.sendBeacon = function(url, data) {
-        return originalSendBeacon(rewriteSpacesUrl(url), data);
-      };
-    }
-
-    return true;
-  } catch (e) {
-    return false;
-  }
-})();</script><meta name="theme-color" content="#3a4d5c" id="standaloneThemeColor"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="マイメモ"><link rel="manifest" id="standaloneManifestLink" href="manifest.webmanifest"><link rel="apple-touch-icon" id="standaloneAppleIcon" href=""><link rel="icon" id="standaloneFavicon" type="image/png" href=""><script id="standaloneMarker">window.__MYMEMO_STANDALONE__=true;</script></head>
+<meta name="theme-color" content="#3a4d5c" id="standaloneThemeColor"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="マイメモ"><link rel="manifest" id="standaloneManifestLink" href="manifest.webmanifest"><link rel="apple-touch-icon" id="standaloneAppleIcon" href=""><link rel="icon" id="standaloneFavicon" type="image/png" href=""><script id="standaloneMarker">window.__MYMEMO_STANDALONE__=true;</script></head>
 <body data-screen="list">
 <div id="drawerOverlay" class="sidebar-overlay" hidden=""></div>
 <aside id="drawer" class="sidebar" aria-label="フォルダとデータ">
@@ -1192,7 +433,7 @@
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261212-1157／起動:reload／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261214-1158／起動:reload／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
@@ -1332,7 +573,7 @@
     <div id="editorCounterHeader" class="editor-counter-header"></div>
     <div class="edit-area">
       <textarea id="contentInput" class="editor-body" placeholder="ここにメモを入力..." aria-label="本文"></textarea>
-      <div id="todoEditContainer" class="todo-edit-container" style="display: none;">
+      <div id="todoEditContainer" class="todo-edit-container">
         <div id="todoEditorList" class="todo-editor-list"></div>
         <p id="todoEditorNotice" class="todo-notice" role="status" aria-live="polite" hidden=""></p>
         <div class="todo-add-row">
@@ -1341,7 +582,7 @@
         </div>
       </div>
     </div>
-    <p id="saveStatus" hidden="" aria-live="polite">編集中の内容を一時保存しました。「保存」でメモとして確定します。</p>
+    <p id="saveStatus" hidden="" aria-live="polite"></p>
   </section>
 
   <!-- フォルダ管理（v11.4の全画面モーダル：構成の編集＋タブ） -->
@@ -1533,7 +774,7 @@
     <div id="modalButtons" class="modal-buttons"></div>
   </div>
 </div>
-<div id="toast" class="toast" hidden="">固定を解除しました</div>
+<div id="toast" class="toast" hidden=""></div>
 
 <!-- 単独版専用ランタイムのひな形。type="text/plain" のため、この画面（Muse版）では
      実行されない。単独版HTMLを作成するときにだけ、通常の script として単独版へ
@@ -2801,7 +2042,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261212-1157";
+var BUILD_ID = "20261214-1158";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -4608,6 +3849,179 @@ function openPreview(memoId){
     previewSearchOpen = !!state.previewFilter;
     navigate("preview");
     return loadPreview(memoId);
+  });
+}
+
+/* ---------- プレビューの横フリックで前後のメモへ ----------
+   プレビュー本文をシュッと横にフリックすると、隣のメモへパッと
+   切り替わる（左フリック＝次のメモ、右フリック＝前のメモ）。
+   指に追従して隣のメモが入ってくる形にはしない。軽くスライドした
+   だけ（コピペのときの選択ハンドルのドラッグなど）で隣のメモが
+   出てきては困るため、切り替わるのは「速く・長く・はっきり横」と
+   言えるフリックだけに限る：
+   ・横の移動が64px以上、かかった時間が450ms以内、平均の速さが
+     0.35px/ms以上（ゆっくりしたスライドや長押し後のドラッグは
+     時間と速さで外れる）
+   ・横の移動が縦の2.5倍以上で、縦のずれは48px以内（縦スクロール
+     や斜めのスクロールとはぶつからない）
+   ・テキスト選択がある間は反応しない（選択ハンドルの操作を邪魔
+     しない）。選択が途中でできたら、その指の判定も打ち切る
+   ・画面の左右の端24pxから始まった指は対象外にする（端末の
+     「端からスワイプで戻る」ジェスチャーを横取りしないため）
+   ・⋮メニューが開いている間、ToDoのチェックを保存している間は
+     反応しない。チェックボックス等の部品から始まった指も対象外
+   順番は今開いている一覧の順番どおり：フォルダから開いたらその
+   フォルダ内だけ（固定メモは先頭として数える）、トップ（すべて）
+   から開いたら全部の中で移動する。一覧を検索で絞っていたら、その
+   絞り込みの中の前後へ移る。端まで行ったらそれ以上は進まない
+   （ループはしない）。切り替えは画面遷移ではなくプレビューの
+   中身の差し替えだけなので、履歴は積まず、戻るは今までどおり
+   一覧へ戻る。メモ内検索を開いたままフリックしたら、検索を
+   閉じてから移る（移る先が無いときは検索もそのまま残す）。 */
+var previewSwipeBusy = false;          /* フリックでの読み込み中は次のフリックを受けない */
+var previewSwipeSuppressClickUntil = 0; /* フリック直後の合成クリック／ダブルタップを飲み込む期限 */
+/* 一覧（renderList）と同じ並びで、対象メモの列を作る。
+   フォルダ内は memoRepo.all() の順（sortOrder順）のまま固定を先頭へ、
+   トップは作成日時の新しい順。query があれば一覧の検索と同じ絞り込み */
+function previewNeighborList(memos, folderId, query){
+  var ordered = memos.slice();
+  if (!folderId){
+    ordered.sort(function(a,b){
+      var ca = Date.parse(a.createdAt) || 0, cb = Date.parse(b.createdAt) || 0;
+      if (cb !== ca) return cb - ca;
+      return String(b.id).localeCompare(String(a.id));
+    });
+  }
+  var filtered = ordered.filter(function(m){
+    return (!folderId || m.folderId === folderId) &&
+      (!query || (String(m.title||"") + "\n" + String(m.content||"")).toLowerCase().indexOf(query) >= 0);
+  });
+  var pinnedId = folderId ? effectivePinnedId(memos, folderId) : null;
+  if (pinnedId){
+    var pinIdx = -1;
+    filtered.forEach(function(m, i){ if (m.id === pinnedId) pinIdx = i; });
+    if (pinIdx > 0){ var pinMemo = filtered.splice(pinIdx, 1)[0]; filtered.unshift(pinMemo); }
+  }
+  return filtered;
+}
+function movePreviewBySwipe(dir){
+  /* dir: +1＝次のメモ（左フリック）、-1＝前のメモ（右フリック） */
+  if (previewSwipeBusy || previewTodoSaving) return Promise.resolve(false);
+  var currentId = state.currentMemoId;
+  if (!currentId || state.screen !== "preview") return Promise.resolve(false);
+  previewSwipeBusy = true;
+  return memoRepo.all().then(function(memos){
+    memos = Array.isArray(memos) ? memos : [];
+    function indexIn(list){
+      for (var i = 0; i < list.length; i++) if (list[i].id === currentId) return i;
+      return -1;
+    }
+    var q = (state.listFilter || "").toLowerCase();
+    var list = previewNeighborList(memos, state.currentFolderId, q);
+    var idx = indexIn(list);
+    /* 今のメモが絞り込みの外にいる場合（新規作成・複製直後など）は、
+       絞り込みなしの列で探し直す。それでも見つからなければ（プレビュー
+       から別フォルダへ移動した直後など）、メモ自身のフォルダの列を使う */
+    if (idx < 0 && q){ list = previewNeighborList(memos, state.currentFolderId, ""); idx = indexIn(list); }
+    if (idx < 0){
+      var cur = null;
+      memos.forEach(function(m){ if (m.id === currentId) cur = m; });
+      if (cur){ list = previewNeighborList(memos, cur.folderId || null, ""); idx = indexIn(list); }
+    }
+    if (idx < 0) return false;
+    var target = list[idx + dir];
+    if (!target) return false; /* 端まで来たら進まない（検索も閉じない） */
+    /* メモ内検索を開いていたら、閉じてから移る。検索用に積んだ履歴は
+       静かに消費して帳尻を合わせる（一覧側の検索の履歴には触らない） */
+    if (previewSearchOpen || state.previewFilter){
+      previewSearchOpen = false;
+      state.previewFilter = "";
+      var input = byId("previewSearchInput");
+      if (input){ input.value = ""; try { input.blur(); } catch(e){} }
+      var searchArea = byId("previewSearchArea");
+      if (searchArea) searchArea.classList.remove("search-open");
+      disarmSearchSilently("preview");
+    }
+    clearPreviewTextSelection();
+    return loadPreview(target.id).then(function(memo){
+      if (!memo) return false;
+      var area = byId("previewArea");
+      if (area) area.scrollTop = 0; /* 新しいメモは先頭から読めるようにする */
+      return true;
+    });
+  }).catch(function(e){
+    console.error(e);
+    return false;
+  }).then(function(moved){
+    previewSwipeBusy = false;
+    return moved;
+  });
+}
+function bindPreviewSwipe(){
+  var area = byId("previewArea");
+  if (!area) return;
+  var start = null;
+  area.addEventListener("touchstart", function(e){
+    start = null;
+    if (state.screen !== "preview" || !state.currentMemoId) return;
+    if (e.touches.length !== 1) return;
+    if (isOptionsMenuOpen()) return;
+    if (hasPreviewTextSelection()) return;
+    var t = e.target;
+    if (t && t.closest && t.closest("input,button,select,textarea,a")) return;
+    var touch = e.touches[0];
+    var w = window.innerWidth || 0;
+    if (touch.clientX < 24 || (w && touch.clientX > w - 24)) return;
+    start = { id: touch.identifier, x: touch.clientX, y: touch.clientY, time: Date.now(), horizontal: false };
+  }, { passive: true });
+  area.addEventListener("touchmove", function(e){
+    if (!start) return;
+    if (e.touches.length !== 1){ start = null; return; }
+    var touch = e.touches[0];
+    if (touch.identifier !== start.id){ start = null; return; }
+    if (hasPreviewTextSelection()){ start = null; return; }
+    var dx = touch.clientX - start.x, dy = touch.clientY - start.y;
+    /* はっきり横向きで速い動きだと分かったら、縦スクロールや選択の
+       ドラッグに指を取られないよう、その指の既定動作だけ止める。
+       ゆっくり・軽いスライドでは何も止めないので、今までどおり動く */
+    if (!start.horizontal && Math.abs(dx) >= 28 && Math.abs(dx) >= 2.5 * Math.abs(dy) &&
+        Date.now() - start.time <= 300){
+      start.horizontal = true;
+    }
+    if (start.horizontal && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  function finish(e, cancelled){
+    if (!start) return;
+    var s = start; start = null;
+    if (cancelled || state.screen !== "preview") return;
+    var touch = null;
+    for (var i = 0; i < e.changedTouches.length; i++){
+      if (e.changedTouches[i].identifier === s.id) touch = e.changedTouches[i];
+    }
+    if (!touch) return;
+    var dx = touch.clientX - s.x, dy = touch.clientY - s.y;
+    var dt = Date.now() - s.time;
+    if (dt <= 0) dt = 1;
+    if (Math.abs(dx) < 64) return;
+    if (dt > 450) return;
+    if (Math.abs(dx) / dt < 0.35) return;
+    if (Math.abs(dx) < 2.5 * Math.abs(dy) || Math.abs(dy) > 48) return;
+    if (hasPreviewTextSelection()) return;
+    /* フリックの終わりに合成されるクリックや、フリックを2回続けた
+       ときのダブルタップ判定で編集画面が開かないよう、少しの間
+       クリック系を飲み込む */
+    previewSwipeSuppressClickUntil = Date.now() + 500;
+    movePreviewBySwipe(dx < 0 ? 1 : -1);
+  }
+  area.addEventListener("touchend", function(e){ finish(e, false); }, { passive: true });
+  area.addEventListener("touchcancel", function(e){ finish(e, true); }, { passive: true });
+  ["click", "dblclick"].forEach(function(type){
+    area.addEventListener(type, function(e){
+      if (Date.now() < previewSwipeSuppressClickUntil){
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
   });
 }
 
@@ -6505,7 +5919,11 @@ function bindEvents(){
   byId("previewBackButton").addEventListener("click", goBack);
   byId("editorBackButton").addEventListener("click", goBack);
   byId("foldersCloseButton").addEventListener("click", goBack);
+  /* プレビュー本文の横フリックで前後のメモへ（判定の詳細は
+     bindPreviewSwipe の節のコメント参照） */
+  bindPreviewSwipe();
   byId("previewArea").addEventListener("dblclick", function(e){
+    if (Date.now() < previewSwipeSuppressClickUntil) return;
     if (!state.currentMemoId) return;
     /* ダブルタップした文字位置を覚えておき、編集画面でカーソルを合わせる */
     pendingEditorCaret = caretFromPreviewPoint(e);
