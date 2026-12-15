@@ -181,6 +181,19 @@
   .options-folder-area>span{font-size:12px;color:#666;font-weight:bold}
   .options-folder-area select{padding:5px;border-radius:4px;border:1px solid #ccc;width:100%;
     font-size:14px;margin-top:5px;background:#fff}
+  /* フォルダ移動・保存先の選択に添える「＋ 新しいフォルダを作る」。
+     押すとその場に入力欄が開き、作ったフォルダがそのまま移動先・
+     保存先になる（同名があれば既存のフォルダを使う） */
+  .new-folder-toggle{display:block;width:100%;text-align:left;background:none;border:0;
+    color:var(--accent);font-size:14px;padding:8px 2px 2px;cursor:pointer}
+  .info-dialog-body .new-folder-toggle{margin-top:-6px;padding:2px}
+  .new-folder-row{display:flex;gap:6px;margin-top:8px}
+  .info-dialog-body .new-folder-row{margin-top:-4px}
+  .new-folder-row input{flex:1;min-width:0;padding:6px 8px;border:1px solid #ccc;border-radius:4px;
+    font-size:14px;background:#fff}
+  .new-folder-row button{flex-shrink:0;border-radius:4px;padding:6px 10px;font-size:13px;cursor:pointer}
+  .new-folder-create{background:var(--accent);border:1px solid var(--accent);color:#fff;font-weight:bold}
+  .new-folder-cancel{background:#fff;border:1px solid #ccc;color:var(--text)}
 
   /* ===== プレビュー ===== */
   #previewSearchArea{display:none;border-bottom:1px solid #eee;align-items:center;gap:10px;
@@ -433,7 +446,7 @@
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261214-1158／起動:reload／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261215-1150／起動:reload／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
@@ -512,6 +525,12 @@
         <span>フォルダ変更:</span>
         <select id="previewFolderSelect" aria-label="移動先フォルダ"></select>
         <button id="previewMoveButton" class="btn mini" type="button">移動する</button>
+        <button id="previewNewFolderToggle" class="new-folder-toggle" type="button" aria-expanded="false">＋ 新しいフォルダを作る</button>
+        <div id="previewNewFolderRow" class="new-folder-row" hidden="">
+          <input id="previewNewFolderInput" type="text" placeholder="新しいフォルダ名..." aria-label="新しいフォルダ名">
+          <button id="previewNewFolderCreate" class="new-folder-create" type="button">作る</button>
+          <button id="previewNewFolderCancel" class="new-folder-cancel" type="button">やめる</button>
+        </div>
       </div>
       <button id="duplicateButton" class="options-item" type="button">メモを複製</button>
       <button id="previewInfoButton" class="options-item" type="button">詳細情報</button>
@@ -547,6 +566,12 @@
       <div class="options-folder-area">
         <span>フォルダ変更:</span>
         <select id="editorFolderSelect" aria-label="保存先フォルダ"></select>
+        <button id="editorNewFolderToggle" class="new-folder-toggle" type="button" aria-expanded="false">＋ 新しいフォルダを作る</button>
+        <div id="editorNewFolderRow" class="new-folder-row" hidden="">
+          <input id="editorNewFolderInput" type="text" placeholder="新しいフォルダ名..." aria-label="新しいフォルダ名">
+          <button id="editorNewFolderCreate" class="new-folder-create" type="button">作る</button>
+          <button id="editorNewFolderCancel" class="new-folder-cancel" type="button">やめる</button>
+        </div>
       </div>
       <button id="replaceMenuButton" class="options-item" type="button" aria-expanded="false">検索と置換</button>
       <div id="editorReplaceArea" hidden="">
@@ -659,6 +684,12 @@
     <div class="info-dialog-body">
       <label class="info-label" for="moveDialogSelect">フォルダを選んでください</label>
       <select id="moveDialogSelect" class="text-field"></select>
+      <button id="moveDialogNewFolderToggle" class="new-folder-toggle" type="button" aria-expanded="false">＋ 新しいフォルダを作る</button>
+      <div id="moveDialogNewFolderRow" class="new-folder-row" hidden="">
+        <input id="moveDialogNewFolderInput" type="text" placeholder="新しいフォルダ名..." aria-label="新しいフォルダ名">
+        <button id="moveDialogNewFolderCreate" class="new-folder-create" type="button">作る</button>
+        <button id="moveDialogNewFolderCancel" class="new-folder-cancel" type="button">やめる</button>
+      </div>
     </div>
     <div class="info-dialog-footer">
       <button id="moveDialogCancel" class="info-dialog-btn sub" type="button">キャンセル</button>
@@ -676,6 +707,14 @@
       <input id="shareImportTitleInput" class="text-field" type="text" maxlength="200" placeholder="タイトルを入力...">
       <label class="info-label" for="shareImportText">本文</label>
       <textarea id="shareImportText" class="share-textarea" placeholder="ここに貼り付けてください..." aria-label="取り込む本文"></textarea>
+      <label class="info-label" for="shareImportFolderSelect">保存先フォルダ</label>
+      <select id="shareImportFolderSelect" class="text-field"></select>
+      <button id="shareImportNewFolderToggle" class="new-folder-toggle" type="button" aria-expanded="false">＋ 新しいフォルダを作る</button>
+      <div id="shareImportNewFolderRow" class="new-folder-row" hidden="">
+        <input id="shareImportNewFolderInput" type="text" placeholder="新しいフォルダ名..." aria-label="新しいフォルダ名">
+        <button id="shareImportNewFolderCreate" class="new-folder-create" type="button">作る</button>
+        <button id="shareImportNewFolderCancel" class="new-folder-cancel" type="button">やめる</button>
+      </div>
       <span class="info-label" id="shareImportSplitLabel">タイトルと本文の分け方（貼るたびに選べます）</span>
       <div class="share-split-options" role="radiogroup" aria-labelledby="shareImportSplitLabel">
         <label class="share-split-option"><input type="radio" name="shareImportSplit" id="shareImportSplitSplit" value="split" checked=""><span>1行目をタイトルに分ける（本文は2行目以降になります）</span></label>
@@ -688,7 +727,7 @@
         <button id="shareImportFileButton" class="secondary-button" type="button">テキストファイルから読み込む</button>
         <input id="shareImportFileInput" type="file" accept="text/plain,.txt,.md" hidden="">
       </div>
-      <p class="share-hint">タイトルを上で自分で入力したときは、そのタイトルを優先して、本文は全文のままにします。保存先は、今開いているフォルダです。</p>
+      <p class="share-hint">タイトルを上で自分で入力したときは、そのタイトルを優先して、本文は全文のままにします。保存先フォルダは、最初は今開いているフォルダが選ばれていて、保存前に変えられます。</p>
     </div>
     <div class="info-dialog-footer share-footer">
       <button id="shareImportCancel" class="info-dialog-btn sub" type="button">キャンセル</button>
@@ -2042,7 +2081,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261214-1158";
+var BUILD_ID = "20261215-1150";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -3178,6 +3217,10 @@ function closeOptionsMenus(){
   var pm = byId("previewOptionsMenu"); if (pm) pm.hidden = true;
   var em = byId("editorOptionsMenu"); if (em) em.hidden = true;
   var hm = byId("headerOptionsMenu"); if (hm) hm.hidden = true;
+  /* メニューを閉じたら、開きかけの「新しいフォルダ」入力は畳んでおく
+     （次に開いたときに途中入力が残らないように） */
+  resetNewFolderControl("previewNewFolder");
+  resetNewFolderControl("editorNewFolder");
 }
 /* ⋮メニューを開く：端末の戻るでメニューだけを閉じられるよう、
    開くときに専用の履歴を1件積む */
@@ -3202,7 +3245,10 @@ function closeOptionsMenuAndThen(cb){
 }
 /* 端末の戻るで各重なり表示用の履歴が消費されたときの処理：
    その重なりだけを閉じて、下の画面は遷移させない */
-function hideMoveDialog(){ var d = byId("moveDialog"); if (d) d.hidden = true; }
+function hideMoveDialog(){
+  var d = byId("moveDialog"); if (d) d.hidden = true;
+  resetNewFolderControl("moveDialogNewFolder");
+}
 function handleMoveDialogPop(){ overlayEntryPopped(moveDialogState); hideMoveDialog(); }
 function requestCloseMoveDialog(){
   if (!isMoveDialogOpen()) return;
@@ -3425,6 +3471,8 @@ window.addEventListener("popstate", function(){
 
 /* ---------- 一覧 ---------- */
 var selectedMemoIds = new Map(); /* id -> revision */
+var knownFolders = []; /* 直近に描いたフォルダ一覧（保存先セレクトを開いた瞬間に埋めるため） */
+var bulkMoveToastMessage = null; /* 新しいフォルダを作ってまとめて移動したときの完了メッセージ */
 function renderFolderChips(folders, headers){
   var html = "";
   var sortedH = headers.slice().sort(function(a,b){ return (a.sortOrder||0)-(b.sortOrder||0); });
@@ -3537,6 +3585,7 @@ function renderList(){
   return Promise.all([memoRepo.all(), folderRepo.all(), headerRepo.all()]).then(function(res){
     /* 初期化直後・空・全削除後でも壊れないよう、常に配列として扱う */
     var memos = Array.isArray(res[0]) ? res[0] : [], folders = Array.isArray(res[1]) ? res[1] : [], headers = Array.isArray(res[2]) ? res[2] : [];
+    knownFolders = folders;
     var searchInput = byId("searchInput");
     if (searchInput && searchInput.value !== state.listFilter) searchInput.value = state.listFilter;
     var q = state.listFilter.toLowerCase();
@@ -5045,6 +5094,13 @@ function buildStandaloneHTML(){
      単独版でも最初から展開されてしまうため） */
   var restoreHelpEl = root.querySelector("#restoreHelpText"); if (restoreHelpEl) restoreHelpEl.setAttribute("hidden", "");
   var restoreHelpBtnEl = root.querySelector("#restoreHelpButton"); if (restoreHelpBtnEl) restoreHelpBtnEl.setAttribute("aria-expanded", "false");
+  /* 「＋ 新しいフォルダを作る」は、入力欄を畳んでボタンを出した状態で書き出す */
+  ["previewNewFolderRow","editorNewFolderRow","moveDialogNewFolderRow","shareImportNewFolderRow"].forEach(function(id){
+    var el = root.querySelector("#" + id); if (el) el.setAttribute("hidden", "");
+  });
+  ["previewNewFolderToggle","editorNewFolderToggle","moveDialogNewFolderToggle","shareImportNewFolderToggle"].forEach(function(id){
+    var el = root.querySelector("#" + id); if (el){ el.removeAttribute("hidden"); el.setAttribute("aria-expanded", "false"); }
+  });
   /* 「単独版」「同期」のセクションも閉じた状態で書き出す（開いたまま
      書き出すと、単独版でも最初から展開されてしまうため） */
   ["standaloneSection","syncSection"].forEach(function(id){
@@ -5237,28 +5293,142 @@ function openPasteRestore(){
    成功したら自動で入る補助として残す。ファイル読み込みも併用できる。
    プレビュー／編集からのコピー・共有はスマホの標準機能で行うため、
    アプリ側の共有・コピー機能は持たない。 */
+/* ---------- フォルダ選択と「＋ 新しいフォルダを作る」 ----------
+   フォルダ移動・保存先の選択がある場所（編集の⋮、プレビューの⋮、
+   チェックしてのまとめて移動、貼り付け／共有の保存先）すべてに、
+   同じ形で「＋ 新しいフォルダを作る」を添える。押すとその場に入力欄が
+   開き、名前を入れて「作る」を押すとフォルダを作って、そのまま
+   移動先・保存先にする。同名のフォルダが既にあれば、重複を作らず
+   既存のフォルダを移動先・保存先にする。 */
+function populateFolderSelect(sel, folders, value, valueLabel){
+  if (!sel) return;
+  var list = (folders || []).filter(function(f){ return f && !f.deletedAt; });
+  var html = '<option value="">フォルダなし</option>' +
+    list.map(function(f){ return '<option value="' + esc(f.id) + '">' + esc(f.name) + '</option>'; }).join("");
+  /* 選んでいるフォルダが一覧に無いとき（取得のタイミングずれ等）は、
+     選択が勝手に「フォルダなし」へ戻らないよう、その選択肢だけ残す */
+  if (value && !list.some(function(f){ return f.id === value; }))
+    html += '<option value="' + esc(value) + '">' + esc(valueLabel || "フォルダ") + '</option>';
+  sel.innerHTML = html;
+  sel.value = value || "";
+}
+function ensureSelectOption(sel, folder){
+  if (!sel || !folder) return;
+  for (var i = 0; i < sel.options.length; i++)
+    if (sel.options[i].value === folder.id) return;
+  var opt = document.createElement("option");
+  opt.value = folder.id; opt.textContent = folder.name;
+  sel.appendChild(opt);
+}
+/* 名前からフォルダを用意する：同名があればそれを返し、無ければ作る */
+function ensureFolderByName(name){
+  var trimmed = String(name || "").trim();
+  if (!trimmed) return Promise.reject(new Error("フォルダ名を入力してください。"));
+  return folderRepo.all().then(function(folders){
+    var existing = null;
+    (folders || []).forEach(function(f){
+      if (!existing && f && !f.deletedAt && String(f.name || "").trim() === trimmed) existing = f;
+    });
+    if (existing) return { folder: existing, created: false };
+    return folderRepo.create(trimmed).then(function(folder){
+      knownFolders = knownFolders.concat([folder]);
+      return { folder: folder, created: true };
+    });
+  });
+}
+function resetNewFolderControl(prefix){
+  var toggle = byId(prefix + "Toggle"), row = byId(prefix + "Row"), input = byId(prefix + "Input");
+  if (row) row.hidden = true;
+  if (input) input.value = "";
+  if (toggle){ toggle.hidden = false; toggle.setAttribute("aria-expanded", "false"); }
+}
+/* 「＋ 新しいフォルダを作る」の開閉と作成。作れたら onChosen(folder, created)
+   を呼ぶ（移動・保存先への設定は各画面側の続き）。onChosen が Promise を
+   返したら、その完了まで入力欄を畳まず二重押しも受けない */
+function setupNewFolderControl(prefix, onChosen){
+  var toggle = byId(prefix + "Toggle"), row = byId(prefix + "Row"),
+      input = byId(prefix + "Input"), createBtn = byId(prefix + "Create"),
+      cancelBtn = byId(prefix + "Cancel");
+  if (!toggle || !row || !input || !createBtn || !cancelBtn) return;
+  var busy = false;
+  toggle.addEventListener("click", function(){
+    toggle.hidden = true; toggle.setAttribute("aria-expanded", "true");
+    row.hidden = false;
+    try { input.focus(); } catch(e){}
+  });
+  cancelBtn.addEventListener("click", function(){ if (!busy) resetNewFolderControl(prefix); });
+  input.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ e.preventDefault(); createBtn.click(); }
+  });
+  createBtn.addEventListener("click", function(){
+    if (busy) return;
+    var name = input.value.trim();
+    if (!name){ try { input.focus(); } catch(e){} return; }
+    busy = true;
+    createBtn.disabled = true; cancelBtn.disabled = true; input.disabled = true;
+    ensureFolderByName(name).then(function(result){
+      /* ドロワーのフォルダ一覧と、隠れた一括移動用セレクトを最新にしてから、
+         各画面の続き（移動・保存先への設定）を行う */
+      return renderList().then(function(){ return onChosen(result.folder, result.created); });
+    }).then(function(){
+      busy = false;
+      createBtn.disabled = false; cancelBtn.disabled = false; input.disabled = false;
+      resetNewFolderControl(prefix);
+    }).catch(function(e){
+      busy = false;
+      createBtn.disabled = false; cancelBtn.disabled = false; input.disabled = false;
+      console.error(e);
+      infoModal(e.message || "フォルダを作成できませんでした。");
+    });
+  });
+}
+/* プレビュー中のメモを指定フォルダへ移動する（⋮の「移動する」と、
+   新しいフォルダを作っての移動で共用） */
+function movePreviewMemoTo(target, toastMessage){
+  var memoId = state.currentMemoId; if (!memoId) return Promise.resolve();
+  var btn = byId("previewMoveButton"); if (btn.disabled) return Promise.resolve();
+  btn.disabled = true;
+  return memoRepo.get(memoId).then(function(memo){
+    if (!memo || memo.deletedAt) throw new Error("このメモは削除済みか、見つかりません。最新の一覧から選び直してください。");
+    return batchUpdateMemos([memoId], (function(){ var o={}; o[memoId]=memo.revision||0; return o; })(), target,
+      function(m, stamp){ if (m.folderId !== target) clearPinFields(m); m.folderId = target; m.updatedAt = stamp; m.revision = (m.revision||0)+1; });
+  }).then(function(){
+    dataChanged();
+    return loadPreview(memoId).then(function(){ return renderList(); });
+  }).then(function(){ toast(toastMessage || "保存先フォルダを変更しました"); })
+  .catch(function(e){
+    console.error(e);
+    return infoModal(e.message || "フォルダを移動できませんでした。メモは変更されていません。").then(function(){ return loadPreview(memoId); });
+  }).then(function(){ btn.disabled = false; });
+}
 /* ---------- 貼り付け取り込みシートと履歴の連携 ----------
    シートを開くときに履歴を1件積み、端末の戻るではその履歴だけを
    使ってシートを閉じる（下の画面は遷移させない）。戻る・背景タップで
    閉じたときは入力中のタイトルと本文を保持し、次に開いたときに復元
    する。「キャンセル」だけが明示的な破棄で、保存・「編集画面で開く」
    へ進んだときも保持は消える。分け方の選択は従来どおり開くたびに
-   「分ける」に戻す（保持の対象はタイトルと本文だけ）。
+   「分ける」に戻す（保持の対象はタイトル・本文・保存先フォルダ）。
    キャンセルで入力を破棄したときは、次に開いたときのクリップボード
    自動読み取りを1回だけ止める。止めないと、破棄した文章がクリップ
    ボードに残っている間、開き直すたびに自動で戻ってきてしまい、
    「キャンセルしても消えない」状態になるため。 */
-var shareImportKept = null;         /* 保持中の入力 {title, body}。空なら null */
+var shareImportKept = null;         /* 保持中の入力 {title, body, folderId}。空なら null */
 var shareImportEntryPushed = false; /* シート用に履歴を1件積んでいるか */
 var shareImportAfterConsume = null; /* シート用履歴の消費後に実行する遷移 */
 var shareImportCloseSeq = 0;        /* 閉じる処理の世代（フォールバック判定用） */
 var shareImportClosing = false;     /* 履歴消費による閉じ処理が進行中か */
+var shareImportFolderTouched = false; /* 保存先を手で変えたか（非同期の初期設定で上書きしないため） */
 function isShareImportOpen(){ var o = byId("shareImportOverlay"); return !!(o && !o.hidden); }
-function hideShareImport(){ var o = byId("shareImportOverlay"); if (o) o.hidden = true; }
+function hideShareImport(){
+  var o = byId("shareImportOverlay"); if (o) o.hidden = true;
+  resetNewFolderControl("shareImportNewFolder");
+}
 function keepShareImportInput(){
-  var t = byId("shareImportTitleInput"), b = byId("shareImportText");
-  var title = t ? t.value : "", body = b ? b.value : "";
-  shareImportKept = (title || body) ? { title: title, body: body } : null;
+  var t = byId("shareImportTitleInput"), b = byId("shareImportText"), f = byId("shareImportFolderSelect");
+  var title = t ? t.value : "", body = b ? b.value : "", folderId = f ? f.value : "";
+  /* 保存先は、入力中のタイトル・本文と一緒に保持する（保存先だけを
+     変えて閉じた場合は、次に開いたとき今のフォルダに戻す） */
+  shareImportKept = (title || body) ? { title: title, body: body, folderId: folderId } : null;
 }
 /* 端末の戻るでシート用の履歴が消費されたとき：入力を保持してシートだけ閉じる。
    進行中だった閉じ処理のフォールバックは、世代を進めて無効化する
@@ -5327,6 +5497,23 @@ function openShareImport(){
      前回の選択を引きずらない */
   var splitRadio = byId("shareImportSplitSplit"); if (splitRadio) splitRadio.checked = true;
   updateShareImportSplitPreview();
+  /* 保存先フォルダ：最初は今開いているフォルダ（トップならフォルダなし）。
+     保持中の入力があるときは、そのとき選んでいた保存先に戻す。まず直近の
+     一覧描画で得たフォルダ一覧で即座に埋め、最新の取得結果で上書きする
+     （取得が終わる前に保存されても、保存先がずれないようにするため）。
+     手で変えたあとは、遅れて届いた取得結果で上書きしない */
+  var desiredFolderId = kept ? (kept.folderId || "") : (state.currentFolderId || "");
+  shareImportFolderTouched = false;
+  var folderSel = byId("shareImportFolderSelect");
+  populateFolderSelect(folderSel, knownFolders, desiredFolderId);
+  folderRepo.all().then(function(folders){
+    knownFolders = folders || [];
+    if (!isShareImportOpen()) return;
+    var currentLabel = folderSel.selectedIndex >= 0 ? folderSel.options[folderSel.selectedIndex].textContent : "";
+    populateFolderSelect(folderSel, knownFolders,
+      shareImportFolderTouched ? folderSel.value : desiredFolderId, currentLabel);
+  }).catch(function(){});
+  resetNewFolderControl("shareImportNewFolder");
   overlay.hidden = false;
   /* 端末の戻るでシートだけを閉じられるよう、シート用に履歴を1件積む */
   try { history.pushState({myMemo:true, screen:state.screen, overlay:"shareImport"}, ""); shareImportEntryPushed = true; }
@@ -5405,7 +5592,21 @@ function saveImportedMemo(){
   if (!byId("shareImportText").value.trim()){ if (status) status.textContent = "本文が空です。文章を貼り付けてから保存してください。"; return; }
   var data = importTitleAndContent();
   var btn = byId("shareImportSaveButton"); if (btn.disabled) return; btn.disabled = true;
-  memoRepo.save({ type:"text", title: data.title, content: data.content, folderId: state.currentFolderId || null, todoItems: [] })
+  var folderSel = byId("shareImportFolderSelect");
+  var folderId = folderSel ? (folderSel.value || null) : (state.currentFolderId || null);
+  /* 保存先に選んだフォルダが（別の画面・タブで消されるなどして）既に無い場合は、
+     行き先の無いメモを作らず、保存先を選び直してもらう */
+  var checkFolder = folderId ? folderRepo.all().then(function(folders){
+    var exists = (folders || []).some(function(f){ return f && f.id === folderId && !f.deletedAt; });
+    if (!exists){
+      populateFolderSelect(folderSel, folders, "");
+      shareImportFolderTouched = true;
+      throw new Error("選んだ保存先フォルダが見つかりません。保存先を選び直してから保存してください。");
+    }
+  }) : Promise.resolve();
+  checkFolder.then(function(){
+    return memoRepo.save({ type:"text", title: data.title, content: data.content, folderId: folderId, todoItems: [] });
+  })
     .then(function(saved){
       btn.disabled = false;
       /* 保存できたら保持中の入力は破棄し、シート用の履歴を消費してからプレビューへ進む */
@@ -5425,6 +5626,9 @@ function openImportedInEditor(){
   var status = byId("shareImportStatus");
   if (!rawContent.trim()){ if (status) status.textContent = "本文が空です。文章を貼り付けてから開いてください。"; return; }
   var data = importTitleAndContent();
+  var folderSel = byId("shareImportFolderSelect");
+  var folderId = folderSel ? (folderSel.value || "") : "";
+  var folderLabel = (folderSel && folderSel.selectedIndex >= 0) ? folderSel.options[folderSel.selectedIndex].textContent : "";
   /* 編集画面へ進んだら保持中の入力は破棄し、シート用の履歴を消費してから開く */
   closeShareImportAndThen(function(){
     pendingNewMemoType = "text";
@@ -5433,6 +5637,12 @@ function openImportedInEditor(){
       var t = byId("titleInput"), c = byId("contentInput");
       if (t) t.value = data.title;
       if (c) c.value = data.content;
+      /* 貼り付け画面で選んだ保存先を、編集画面の保存先にも引き継ぐ */
+      var editorSel = byId("editorFolderSelect");
+      if (editorSel){
+        if (folderId) ensureSelectOption(editorSel, { id: folderId, name: folderLabel || "フォルダ" });
+        editorSel.value = folderId;
+      }
       updateEditorCounter();
       scheduleDraft();
       toast("取り込みました。確認して「保存」を押してください");
@@ -6077,6 +6287,40 @@ function bindEvents(){
     }).catch(function(){ byId("shareImportStatus").textContent = "ファイルを読み込めませんでした。"; })
     .then(function(){ shareFileInput.value = ""; });
   });
+  byId("shareImportFolderSelect").addEventListener("change", function(){ shareImportFolderTouched = true; });
+  /* フォルダ移動・保存先の選択に添える「＋ 新しいフォルダを作る」。
+     作った（または同名で既にあった）フォルダを、そのまま移動先・保存先にする */
+  setupNewFolderControl("editorNewFolder", function(folder, created){
+    var sel = byId("editorFolderSelect");
+    ensureSelectOption(sel, folder);
+    sel.value = folder.id;
+    scheduleDraft();
+    toast(created ? "フォルダ「" + folder.name + "」を作り、保存先にしました"
+                  : "同名のフォルダ「" + folder.name + "」を保存先にしました");
+  });
+  setupNewFolderControl("previewNewFolder", function(folder, created){
+    return movePreviewMemoTo(folder.id,
+      created ? "フォルダ「" + folder.name + "」を作って移動しました"
+              : "同名のフォルダ「" + folder.name + "」へ移動しました");
+  });
+  setupNewFolderControl("moveDialogNewFolder", function(folder, created){
+    var sel = byId("bulkFolderSelect");
+    ensureSelectOption(sel, folder);
+    sel.value = folder.id;
+    bulkMoveToastMessage = created ? "フォルダ「" + folder.name + "」を作って移動しました"
+                                   : "同名のフォルダ「" + folder.name + "」へ移動しました";
+    hideMoveDialog();
+    /* ダイアログ用に積んだ履歴を消費してから、一括移動を実行する */
+    consumeOverlayEntry(moveDialogState, function(){ byId("bulkMoveButton").click(); });
+  });
+  setupNewFolderControl("shareImportNewFolder", function(folder, created){
+    var sel = byId("shareImportFolderSelect");
+    ensureSelectOption(sel, folder);
+    sel.value = folder.id;
+    shareImportFolderTouched = true;
+    toast(created ? "フォルダ「" + folder.name + "」を作り、保存先にしました"
+                  : "同名のフォルダ「" + folder.name + "」を保存先にしました");
+  });
   var pinBusy = false;
   byId("headerPinBtn").addEventListener("click", function(){
     /* 「固定」はフォルダ内で1件だけ選んだときのトグル。固定中のメモで
@@ -6179,22 +6423,7 @@ function bindEvents(){
     closeOptionsMenuAndThen(function(){ openEditor(state.currentMemoId, false); });
   });
   byId("previewMoveButton").addEventListener("click", function(){
-    var memoId = state.currentMemoId; if (!memoId) return;
-    var target = byId("previewFolderSelect").value || null;
-    var btn = byId("previewMoveButton"); if (btn.disabled) return;
-    btn.disabled = true;
-    memoRepo.get(memoId).then(function(memo){
-      if (!memo || memo.deletedAt) throw new Error("このメモは削除済みか、見つかりません。最新の一覧から選び直してください。");
-      return batchUpdateMemos([memoId], (function(){ var o={}; o[memoId]=memo.revision||0; return o; })(), target,
-        function(m, stamp){ if (m.folderId !== target) clearPinFields(m); m.folderId = target; m.updatedAt = stamp; m.revision = (m.revision||0)+1; });
-    }).then(function(){
-      dataChanged();
-      return loadPreview(memoId).then(function(){ return renderList(); });
-    }).then(function(){ toast("保存先フォルダを変更しました"); })
-    .catch(function(e){
-      console.error(e);
-      return infoModal(e.message || "フォルダを移動できませんでした。メモは変更されていません。").then(function(){ return loadPreview(memoId); });
-    }).then(function(){ btn.disabled = false; });
+    movePreviewMemoTo(byId("previewFolderSelect").value || null);
   });
   byId("duplicateButton").addEventListener("click", function(){
     closeOptionsMenuAndThen(function(){
@@ -6222,9 +6451,10 @@ function bindEvents(){
     var ids = Array.from(selectedMemoIds.keys());
     var expected = {}; selectedMemoIds.forEach(function(v,k){ expected[k]=v; });
     var target = byId("bulkFolderSelect").value || null;
+    var doneMessage = bulkMoveToastMessage; bulkMoveToastMessage = null;
     batchUpdateMemos(ids, expected, target, function(m, stamp){ if (m.folderId !== target) clearPinFields(m); m.folderId = target; m.updatedAt = stamp; m.revision = (m.revision||0)+1; })
       .then(function(){ dataChanged(); selectedMemoIds.clear(); disarmSelectionSilently(); return renderList(); })
-      .then(function(){ toast("移動しました"); })
+      .then(function(){ toast(doneMessage || "移動しました"); })
       .catch(function(e){ selectedMemoIds.clear(); disarmSelectionSilently(); return renderList().then(function(){ return infoModal(e.message || "選択したメモを移動できませんでした。一覧を更新しました。もう一度選択してください。"); }); });
   });
   byId("bulkDeleteButton").addEventListener("click", function(){
