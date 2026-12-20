@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ja" style="--safe-area-inset-top: 0.0px; --safe-area-inset-bottom: 24.0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px; --app-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-top: 0.0px; --twsa-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-left: 0px; --twsa-safe-area-inset-right: 0px; --header-height: 0px; --bottom-padding: 24px;"><head><style>:root{--header-height:0px;--bottom-padding:24px}body{padding-top:var(--header-height,0)}</style><style>html img,html video,html canvas{height:revert-layer}@layer base{:where(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],a[href],summary,select,input:is([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=submit],[type=button],[type=reset])){cursor:pointer}:where(:disabled,[aria-disabled=true]){cursor:not-allowed}@media (hover:hover){:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:hover:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent))}}:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:active:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 16%,transparent),color-mix(in srgb,currentColor 16%,transparent))}:where(:focus-visible){outline:2px solid var(--space-accent,var(--accent,Highlight));outline-offset:2px}:where(body){overflow-wrap:break-word}}</style>
+<html lang="ja" style="--safe-area-inset-top: 0.0px; --safe-area-inset-bottom: 24.0px; --safe-area-inset-left: 0px; --safe-area-inset-right: 0px; --app-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-top: 0.0px; --twsa-safe-area-inset-bottom: 24.0px; --twsa-safe-area-inset-left: 0px; --twsa-safe-area-inset-right: 0px;"><head><style>:root{--header-height:0px;--bottom-padding:24px}body{padding-top:var(--header-height,0)}</style><style>html img,html video,html canvas{height:revert-layer}@layer base{:where(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],a[href],summary,select,input:is([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=submit],[type=button],[type=reset])){cursor:pointer}:where(:disabled,[aria-disabled=true]){cursor:not-allowed}@media (hover:hover){:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:hover:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent))}}:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:active:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 16%,transparent),color-mix(in srgb,currentColor 16%,transparent))}:where(:focus-visible){outline:2px solid var(--space-accent,var(--accent,Highlight));outline-offset:2px}:where(body){overflow-wrap:break-word}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light">
@@ -343,13 +343,14 @@
   .del-btn{color:var(--danger);background:none;border:none;cursor:pointer;padding:5px;font-size:14px}
 
   /* ===== FAB（v11.4） ===== */
-  .fab-wrap{position:fixed;bottom:20px;right:20px;z-index:998;display:flex;gap:14px;align-items:center}
+  /* 下部バー（スマホのタブバー等）に隠れないよう、その分の高さを足す。単独版では0で従来どおり */
+  .fab-wrap{position:fixed;bottom:calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));right:20px;z-index:998;display:flex;gap:14px;align-items:center}
   body:not([data-screen="list"]) .fab-wrap{display:none}
   .fab{width:56px;height:56px;background:var(--sidebar-bg);color:#fff;border-radius:50%;
     display:flex;align-items:center;justify-content:center;font-size:28px;
     box-shadow:0 4px 6px rgba(0,0,0,.2);cursor:pointer;border:0;line-height:1}
   .fab.clipboard-fab{background:#5c7285;font-size:22px}
-  .fab-menu{position:fixed;bottom:80px;right:20px;z-index:1000;display:flex;flex-direction:column;
+  .fab-menu{position:fixed;bottom:calc(80px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));right:20px;z-index:1000;display:flex;flex-direction:column;
     gap:10px;align-items:flex-end}
   body:not([data-screen="list"]) .fab-menu{display:none}
   .fab-menu button{padding:10px 16px;background:#fff;color:var(--text);border:1px solid #ccc;
@@ -446,7 +447,7 @@
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261215-1150／起動:reload／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261220-1621／起動:reload／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
@@ -2048,12 +2049,17 @@ function createRestoreFloor(){
    よらず、実機ブラウザの戻る操作で「自動リダイレクトの連なり」と
    してまとめて飛ばされてしまう（履歴の件数自体は残るため、件数
    だけ見ても異常に気づけない）。
-   そこで開き直しのプレビュー／編集は自動では開かず、一覧を土台と
-   して表示し、前回の画面は一覧上のバー（coldResumeBar）から利用者
-   のタップで開く。タップの中で通常の画面遷移として開くため、その
-   履歴は戻る操作で飛ばされず、編集→プレビュー→一覧と一段ずつ
-   戻れる。下書きは元のメモに紐づいたまま使うので、元のメモとは
-   別の下書きが積まれることはない。
+   そこで開き直しの編集は自動では開かず、一覧を土台として表示し、
+   前回の編集画面は一覧上のバー（coldResumeBar）から利用者のタップ
+   で開く。タップの中で通常の画面遷移として開くため、その履歴は
+   戻る操作で飛ばされず、編集→プレビュー→一覧と一段ずつ戻れる。
+   下書きは元のメモに紐づいたまま使うので、元のメモとは別の下書き
+   が積まれることはない。
+   プレビューで閉じた場合は救済の対象にしない（保存済みの内容を
+   見ていただけなので）。開き直しではバーを出さず、控えを捨てて
+   一覧を表示する（フォルダ内から開いていたらそのフォルダ一覧）。
+   プレビューの控え自体は、再読み込みで引き継げる起動の自動復元
+   のために今までどおり保存する。
    ・引き継げる履歴がある再読み込み → 従来どおり自動で復元する
      （restoreAdoptMode。履歴は利用者自身が作ったものだけなので、
      最初の戻るでも飛ばされない）。
@@ -2081,7 +2087,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261215-1150";
+var BUILD_ID = "20261220-1621";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -2103,7 +2109,7 @@ function armRestoredEntryRearm(){
   document.addEventListener("keydown", rearm, true);
 }
 /* ---------- 開き直しの「続きを開く」バー ----------
-   開き直しでは一覧を土台として表示し、前回のプレビュー／編集は
+   開き直しでは一覧を土台として表示し、前回の編集画面は
    このバーから利用者のタップで開く（上の「開き直しの復元」の節
    参照）。開く処理自体は通常の復元（restoreLastView）をそのまま
    使うが、resumeViaTap を立てて土台（フラグメント遷移）を作らず、
@@ -6722,10 +6728,13 @@ function start(){
     pendingResume = rvRec ? rvRec.value : null;
     /* 開き直しの復元の判定。引き継げる履歴が無い開き直しでは、土台を
        スクリプトで自動作成しても実機の戻る操作でまとめて飛ばされて
-       しまうため、プレビュー／編集は自動では開かず、一覧上のバーから
-       利用者のタップで開く（「開き直しの復元」の節参照）。
-       ・プレビュー／編集の控え＋引き継ぎ不可 → coldResumeRec に控えを
-         移し、一覧とバーを表示する（復元自体はタップの中で行う）。
+       しまうため、編集は自動では開かず、一覧上のバーから利用者の
+       タップで開く（「開き直しの復元」の節参照）。
+       ・編集の控え＋引き継ぎ不可 → coldResumeRec に控えを移し、
+         一覧とバーを表示する（復元自体はタップの中で行う）。
+       ・プレビューの控え＋引き継ぎ不可 → 保存済みを見ていただけ
+         なので救済は出さず、控えを捨てて一覧を表示する（戻り先
+         フォルダがあればそのフォルダ一覧）。
        ・戻るで着地した再読み込み（back_forward）：復元せず一覧を
          表示し、控えを消す。着地先の一覧には、控えの戻り先フォルダが
          あればそのフォルダ表示を反映する。
@@ -6753,12 +6762,21 @@ function start(){
           ? (pendingResume.folderId || null) : null;
         putSettingValue(RESUME_KEY, null).catch(function(){});
         pendingResume = null;
-      } else if (pendingResume.screen === "preview" || pendingResume.screen === "editor"){
+      } else if (pendingResume.screen === "editor"){
         /* 自動では開かず、控えはバーのタップ用に保持する。保存側の
            控えは下の消費処理と、このあとの一覧表示（resumeReady を
            有効化してから描く）で上書きされるため、次回以降の起動で
            同じ画面が勝手に開くことはない */
         coldResumeRec = pendingResume;
+        pendingResume = null;
+      } else if (pendingResume.screen === "preview"){
+        /* プレビューで閉じた場合は「続きを開く」を出さない。控えを
+           捨てて一覧を表示し、フォルダ内から開いていたら戻り先の
+           フォルダ一覧をそのまま見せる（back_forward の着地と同じ）。
+           再読み込みで引き継げる起動ではここに入らず、従来どおり
+           プレビューへ自動復元する */
+        bootFolderId = pendingResume.folderId || null;
+        putSettingValue(RESUME_KEY, null).catch(function(){});
         pendingResume = null;
       }
       /* フォルダ一覧の控え（screen:"list"）は、ここでは何もせず
@@ -6830,8 +6848,9 @@ function start(){
          開かれたときは共有の取り込みを優先し、復元はしない */
       var shareIncoming = false;
       try { var sp = new URLSearchParams(location.search); shareIncoming = !!(sp.get("text") || sp.get("url") || sp.get("title") || sp.get("sharepost")); } catch(e){}
-      /* 開き直しのプレビュー／編集は自動で開かず、一覧のバーから
-         タップで開く（上の判定の節参照）。一覧を土台として確定させる
+      /* 開き直しの編集は自動で開かず、一覧のバーからタップで開く
+         （上の判定の節参照。プレビューは判定で控えを捨て済み）。
+         一覧を土台として確定させる
          ため、この場合は控えの保存をここで有効化しておく（有効化
          しないと、この起動中ずっと新しい控えが保存されなくなる） */
       if (coldResumeRec) resumeReady = true;
