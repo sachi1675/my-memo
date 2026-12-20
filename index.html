@@ -447,7 +447,7 @@
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261220-1621／起動:reload／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261220-1630／起動:navigate／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
@@ -1956,8 +1956,24 @@ var RESUME_KEY = "lastViewState";
 var resumeReady = false;   /* 起動時の復元が終わるまでは控えを上書きしない */
 var pendingResume = null;  /* 起動時に読み取った復元用の控え */
 var resumeDraftKey = null; /* 編集中の下書きのうち、内容を持つ最新の保存先キー */
+/* 控えの書き込みは直列化する。IndexedDBへの書き込みは非同期なので、
+   投げっぱなしだと、画面が切り替わった直後にアプリを閉じたときに
+   新しい控え（プレビュー）がまだ書き終わっておらず、古い控え
+   （編集）が残って、開き直したときに「続きを開く」バーが出て
+   しまうことがあった（2026-12-20 実機報告。保存してプレビューに
+   なった状態で閉じてもバーが出た）。書き込みを1本の鎖につないで
+   順番を保証し、画面遷移の前に書き終える必要がある場所では
+   この鎖の完了を待ってから遷移する（prewriteResumeForLeave、
+   openPreview 参照） */
+var resumeWriteChain = Promise.resolve();
+function writeResumeRecord(rec){
+  resumeWriteChain = resumeWriteChain.then(function(){
+    return putSettingValue(RESUME_KEY, rec);
+  }).catch(function(){});
+  return resumeWriteChain;
+}
 function saveResumeState(){
-  if (!resumeReady) return;
+  if (!resumeReady) return Promise.resolve();
   var rec = null;
   if (state.screen === "preview" && state.currentMemoId){
     /* フォルダIDも一緒に控える。フォルダ内から開いたメモを復元した
@@ -1973,7 +1989,28 @@ function saveResumeState(){
        だけが対象で、フォルダ一覧は控えが残らずトップに戻っていた） */
     rec = { screen:"list", folderId: state.currentFolderId };
   }
-  putSettingValue(RESUME_KEY, rec).catch(function(){});
+  return writeResumeRecord(rec);
+}
+/* 編集画面を離れる前に、行き先（プレビュー／一覧）の控えを書き終えて
+   おく。プレビューが見えたあとで控えを書く形だと、見えた直後に
+   アプリを閉じたときに書き込みが間に合わず、編集の控えが残って
+   「続きを開く」バーが出てしまう。先に書いて完了を待てば、
+   プレビューが見えた時点では控えは既にプレビューになっている。
+   previewMemoId を渡した場合は行き先をプレビューとして書く
+   （新規メモの保存では、一覧を経由してプレビューを開くため）。
+   渡さない場合はアプリ内スタックの一番上（戻り先）で判定する */
+function prewriteResumeForLeave(previewMemoId){
+  if (!resumeReady) return Promise.resolve();
+  var top = state.history.length ? state.history[state.history.length - 1] : null;
+  var destScreen = previewMemoId ? "preview" : (top ? top.screen : "list");
+  var memoId = previewMemoId || (top && top.currentMemoId) || state.currentMemoId;
+  var rec = null;
+  if (destScreen === "preview" && memoId){
+    rec = { screen:"preview", memoId: memoId, folderId: state.currentFolderId || null };
+  } else if (state.currentFolderId){
+    rec = { screen:"list", folderId: state.currentFolderId };
+  }
+  return writeResumeRecord(rec);
 }
 /* 控えに残っていたフォルダが今も存在するかを確認する。存在すれば
    そのフォルダID、無ければ null を返す（この時点では副作用なし） */
@@ -2087,7 +2124,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261220-1621";
+var BUILD_ID = "20261220-1630";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -3902,8 +3939,17 @@ function openPreview(memoId){
     /* v11.4どおり、一覧の検索語があればプレビューのメモ内検索をその語で開く */
     state.previewFilter = state.listFilter || "";
     previewSearchOpen = !!state.previewFilter;
-    navigate("preview");
-    return loadPreview(memoId);
+    /* プレビューが見える前に控えをプレビューとして書き終えておく。
+       見えたあとに書く形だと、開いてすぐ閉じたときに書き込みが
+       間に合わず、前の画面（編集など）の控えが残ることがある
+       （prewriteResumeForLeave のコメント参照） */
+    var pre = resumeReady
+      ? writeResumeRecord({ screen:"preview", memoId: memo.id, folderId: state.currentFolderId || null })
+      : Promise.resolve();
+    return pre.then(function(){
+      navigate("preview");
+      return loadPreview(memoId);
+    });
   });
 }
 
@@ -4683,7 +4729,8 @@ function saveEditor(alreadyPopped){
       return cleanup.then(function(){
         if (resumeDraftKey && emptyKeys.indexOf(resumeDraftKey) >= 0) resumeDraftKey = null;
         activeDraftSourceId = null; editorDraftId = null; editorInitialSnapshot = null; editorAutoResumed = false;
-        return leaveEditor(alreadyPopped);
+        /* 離れる前に行き先の控えを書き終える（prewriteResumeForLeave 参照） */
+        return prewriteResumeForLeave(null).then(function(){ return leaveEditor(alreadyPopped); });
       });
     }
     var input = clone(draft); if (state.currentMemoId) input.id = state.currentMemoId;
@@ -4697,6 +4744,12 @@ function saveEditor(alreadyPopped){
       var seq = Promise.resolve();
       keys.forEach(function(k){ seq = seq.then(function(){ return draftRepo.remove(k).catch(function(e){ cleanupFailures.push(e); }); }); });
       return seq.then(function(){
+        /* プレビューが見える前に、控えをプレビュー（新規メモ）または
+           戻り先の画面として書き終えておく。保存直後に閉じても、
+           編集の控えが残って「続きを開く」バーが出ないようにするため
+           （prewriteResumeForLeave のコメント参照） */
+        return prewriteResumeForLeave(wasNew ? saved.id : null);
+      }).then(function(){
         return leaveEditor(alreadyPopped).then(function(dest){
           if (wasNew && dest !== "preview"){
             navigate("preview");
@@ -4740,7 +4793,8 @@ function discardEditor(alreadyPopped, keepSourceDraft){
   }).then(function(){
     if (resumeDraftKey && keys.indexOf(resumeDraftKey) >= 0) resumeDraftKey = null;
     editorDraftId = null; activeDraftSourceId = null; editorInitialSnapshot = null; editorAutoResumed = false;
-    return leaveEditor(alreadyPopped);
+    /* 離れる前に行き先の控えを書き終える（prewriteResumeForLeave 参照） */
+    return prewriteResumeForLeave(null).then(function(){ return leaveEditor(alreadyPopped); });
   }).then(function(){
     editorOperationInProgress = false; state.editorBusy = false;
     /* 消した下書きがトップの一覧に残って見えないよう、パネルも更新する */
@@ -6760,7 +6814,7 @@ function start(){
            戻り先はトップなのでフォルダは反映しない */
         bootFolderId = (pendingResume.screen === "preview" || pendingResume.screen === "editor")
           ? (pendingResume.folderId || null) : null;
-        putSettingValue(RESUME_KEY, null).catch(function(){});
+        writeResumeRecord(null);
         pendingResume = null;
       } else if (pendingResume.screen === "editor"){
         /* 自動では開かず、控えはバーのタップ用に保持する。保存側の
@@ -6776,7 +6830,7 @@ function start(){
            再読み込みで引き継げる起動ではここに入らず、従来どおり
            プレビューへ自動復元する */
         bootFolderId = pendingResume.folderId || null;
-        putSettingValue(RESUME_KEY, null).catch(function(){});
+        writeResumeRecord(null);
         pendingResume = null;
       }
       /* フォルダ一覧の控え（screen:"list"）は、ここでは何もせず
@@ -6788,7 +6842,7 @@ function start(){
        アプリが閉じたり、戻る操作で一覧へ辿り着けないまま終了したりしても、
        古い控えが残り続けて次回以降の起動のたびに同じメモが勝手に開く、
        ということが起きないようにする */
-    if (pendingResume) putSettingValue(RESUME_KEY, null).catch(function(){});
+    if (pendingResume) writeResumeRecord(null);
     var issues = auditData(data);
     if (issues.length){
       integrityNotice = "保存データの確認事項 " + issues.length + "件";
