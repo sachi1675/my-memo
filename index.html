@@ -447,7 +447,7 @@
   <input id="backupFileInput" type="file" accept="application/json,.json" hidden="">
   <span id="syncStatus" class="sync-status" role="status" aria-live="polite" title="メモは端末内に保存されています。サーバーへの自動同期は接続設定後に有効になります。"></span>
   <div class="drawer-foot">
-    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261220-1630／起動:navigate／復元:なし／履歴:1／SW:なし</span>
+    <span id="buildStamp" class="sync-status" aria-label="ビルドと起動の診断表示">ビルド 20261221-2158／起動:navigate／復元:なし／履歴:1／SW:なし</span>
     <button id="reloadButton" class="drawer-reload" type="button">再読み込み</button>
   </div>
 </aside>
@@ -2124,7 +2124,7 @@ function getBootNavType(){
   return "navigate";
 }
 /* ビルド識別（ドロワー下部の診断表示用。ビルドごとに更新する） */
-var BUILD_ID = "20261220-1630";
+var BUILD_ID = "20261221-2158";
 var restoredEntryRearmArmed = false;
 function armRestoredEntryRearm(){
   if (restoredEntryRearmArmed) return;
@@ -3561,6 +3561,26 @@ function renderFolderChips(folders, headers){
     });
   });
 }
+/* 「固定」ボタン要素が何らかの理由で画面から欠けていても、固定機能
+   まるごとが消えた状態にならないよう、無ければ同じ場所・同じ見た目で
+   作り直す（2026-12-21 実機報告：単独版で固定ボタンとピン印・先頭
+   固定が消えていた。保存データ側の pinned はそのまま使うため、
+   ボタンが戻れば既に固定されていたメモも先頭表示に戻る） */
+function ensurePinButton(){
+  var hp = byId("headerPinBtn");
+  if (hp) return hp;
+  var area = byId("headerBulkArea");
+  if (!area) return null;
+  hp = document.createElement("button");
+  hp.id = "headerPinBtn";
+  hp.className = "bulk-btn";
+  hp.type = "button";
+  hp.setAttribute("aria-pressed", "false");
+  hp.title = "1件だけ選んだときに、そのメモをフォルダの一番上に固定できます。固定中のメモでもう一度押すと解除します";
+  hp.textContent = "固定";
+  area.insertBefore(hp, area.firstChild);
+  return hp;
+}
 function renderBulkToolbar(folders, memos){
   var selecting = selectedMemoIds.size > 0;
   var hd = byId("headerDeleteBtn"), hm = byId("headerMoveBtn");
@@ -3570,7 +3590,7 @@ function renderBulkToolbar(folders, memos){
      1件だけ選んだときで、複数選択中は薄いままにして理由を title で示す。
      選んだ1件が今の固定なら aria-pressed と下線で示し、もう一度押すと
      解除になることを分かるようにする */
-  var hp = byId("headerPinBtn");
+  var hp = ensurePinButton();
   if (hp){
     var inFolder = !!state.currentFolderId;
     hp.hidden = !inFolder;
@@ -6382,7 +6402,8 @@ function bindEvents(){
                   : "同名のフォルダ「" + folder.name + "」を保存先にしました");
   });
   var pinBusy = false;
-  byId("headerPinBtn").addEventListener("click", function(){
+  var headerPinButton = ensurePinButton();
+  if (headerPinButton) headerPinButton.addEventListener("click", function(){
     /* 「固定」はフォルダ内で1件だけ選んだときのトグル。固定中のメモで
        押せば解除、別のメモで押せば固定がそちらへ移る。終わったら
        移動・削除と同じく選択を解除して、結果（先頭への移動）を見せる */
